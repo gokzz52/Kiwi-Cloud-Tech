@@ -1,0 +1,136 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 250" width="100%" height="100%" preserveAspectRatio="xMidYMid meet">
+  <defs>
+    <linearGradient id="bg-grad-ai" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#060412"/>
+      <stop offset="40%" stop-color="#120a2c"/>
+      <stop offset="100%" stop-color="#200d46"/>
+    </linearGradient>
+    <linearGradient id="glow-ai" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c084fc" stop-opacity="0.8"/>
+      <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.4"/>
+    </linearGradient>
+    <radialGradient id="aurora-ai" cx="80%" cy="30%" r="65%">
+      <stop offset="0%" stop-color="#a855f7" stop-opacity="0.45"/>
+      <stop offset="60%" stop-color="#0284c7" stop-opacity="0.15"/>
+      <stop offset="100%" stop-color="#060412" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="matrix-grid-ai" width="30" height="30" patternUnits="userSpaceOnUse">
+      <path d="M 30 0 L 0 0 0 30" fill="none" stroke="#c084fc" stroke-width="0.75" stroke-opacity="0.08"/>
+      <circle cx="0" cy="0" r="1" fill="#c084fc" fill-opacity="0.25"/>
+    </pattern>
+  </defs>
+
+  <!-- Background -->
+  <rect width="800" height="250" fill="url(#bg-grad-ai)"/>
+  <rect width="800" height="250" fill="url(#aurora-ai)"/>
+  <rect width="800" height="250" fill="url(#matrix-grid-ai)"/>
+
+  <!-- Left Content Area Typography with Safe Margins -->
+  <g transform="translate(54, 38)">
+    <!-- Small Category Label Badge -->
+    <rect x="0" y="0" width="220" height="24" rx="12" fill="#a855f7" fill-opacity="0.2" stroke="#c084fc" stroke-width="1" stroke-opacity="0.45"/>
+    <circle cx="12" cy="12" r="3.5" fill="#c084fc"/>
+    <text x="24" y="16" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="10" font-weight="800" fill="#e9d5ff" letter-spacing="0.14em">AI &amp; LARGE LANGUAGE MODELS</text>
+
+    <!-- Main Course Theme -->
+    <text x="0" y="60" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="21" font-weight="800" fill="#ffffff" letter-spacing="-0.02em">
+      PyTorch • LangChain • LLMs • RAG Systems
+    </text>
+
+    <!-- Short Technology Subtitle -->
+    <text x="0" y="88" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12.5" font-weight="500" fill="#94a3b8" letter-spacing="0.01em">
+      Autonomous Multi-Agent Systems &amp; Production Vector Databases
+    </text>
+
+    <!-- Technology Chips Strip -->
+    <g transform="translate(0, 114)">
+      <!-- Python Chip -->
+      <g transform="translate(0, 0)">
+        <rect width="70" height="27" rx="8" fill="#0f172a" fill-opacity="0.85" stroke="#38bdf8" stroke-width="1" stroke-opacity="0.45"/>
+        <text x="35" y="17.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="800" fill="#7dd3fc">Python</text>
+      </g>
+      <!-- PyTorch Chip -->
+      <g transform="translate(78, 0)">
+        <rect width="76" height="27" rx="8" fill="#0f172a" fill-opacity="0.85" stroke="#f43f5e" stroke-width="1" stroke-opacity="0.45"/>
+        <text x="38" y="17.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="700" fill="#fda4af">PyTorch</text>
+      </g>
+      <!-- LangChain Chip -->
+      <g transform="translate(162, 0)">
+        <rect width="88" height="27" rx="8" fill="#0f172a" fill-opacity="0.85" stroke="#10b981" stroke-width="1" stroke-opacity="0.45"/>
+        <text x="44" y="17.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="700" fill="#6ee7b7">LangChain</text>
+      </g>
+      <!-- Llama 3 Chip -->
+      <g transform="translate(258, 0)">
+        <rect width="78" height="27" rx="8" fill="#0f172a" fill-opacity="0.85" stroke="#c084fc" stroke-width="1" stroke-opacity="0.45"/>
+        <text x="39" y="17.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="700" fill="#d8b4fe">Llama 3</text>
+      </g>
+      <!-- Vector DB / Pinecone Chip -->
+      <g transform="translate(344, 0)">
+        <rect width="102" height="27" rx="8" fill="#0f172a" fill-opacity="0.85" stroke="#38bdf8" stroke-width="1" stroke-opacity="0.35"/>
+        <text x="51" y="17.5" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="700" fill="#bae6fd">Vector DB/RAG</text>
+      </g>
+    </g>
+  </g>
+
+  <!-- Right Visual Feature: Glowing Neural Synapse Network & Vector Space -->
+  <g transform="translate(565, 20)">
+    <!-- Deep Aura Glow -->
+    <circle cx="115" cy="105" r="85" fill="#a855f7" fill-opacity="0.25" filter="blur(26px)"/>
+
+    <!-- Neural Network Node Lattice -->
+    <g transform="translate(20, 15)">
+      <!-- Synapse Interconnect Lines -->
+      <line x1="20" y1="35" x2="80" y2="20" stroke="#c084fc" stroke-width="1.2" stroke-opacity="0.5"/>
+      <line x1="20" y1="35" x2="80" y2="70" stroke="#c084fc" stroke-width="1.2" stroke-opacity="0.4"/>
+      <line x1="20" y1="85" x2="80" y2="20" stroke="#c084fc" stroke-width="1" stroke-opacity="0.3"/>
+      <line x1="20" y1="85" x2="80" y2="70" stroke="#c084fc" stroke-width="1.4" stroke-opacity="0.6"/>
+      <line x1="20" y1="85" x2="80" y2="120" stroke="#c084fc" stroke-width="1" stroke-opacity="0.4"/>
+      <line x1="20" y1="135" x2="80" y2="70" stroke="#c084fc" stroke-width="1.2" stroke-opacity="0.3"/>
+      <line x1="20" y1="135" x2="80" y2="120" stroke="#c084fc" stroke-width="1.2" stroke-opacity="0.5"/>
+
+      <line x1="80" y1="20" x2="140" y2="45" stroke="#38bdf8" stroke-width="1.4" stroke-opacity="0.6"/>
+      <line x1="80" y1="70" x2="140" y2="45" stroke="#38bdf8" stroke-width="1.4" stroke-opacity="0.7"/>
+      <line x1="80" y1="70" x2="140" y2="95" stroke="#38bdf8" stroke-width="1.2" stroke-opacity="0.5"/>
+      <line x1="80" y1="120" x2="140" y2="95" stroke="#38bdf8" stroke-width="1.4" stroke-opacity="0.6"/>
+
+      <!-- Layer 1 Nodes (Input) -->
+      <circle cx="20" cy="35" r="6" fill="#1e1b4b" stroke="#c084fc" stroke-width="2"/>
+      <circle cx="20" cy="35" r="2.5" fill="#e9d5ff"/>
+      <circle cx="20" cy="85" r="6" fill="#1e1b4b" stroke="#c084fc" stroke-width="2"/>
+      <circle cx="20" cy="85" r="2.5" fill="#e9d5ff"/>
+      <circle cx="20" cy="135" r="6" fill="#1e1b4b" stroke="#c084fc" stroke-width="2"/>
+      <circle cx="20" cy="135" r="2.5" fill="#e9d5ff"/>
+
+      <!-- Layer 2 Nodes (Hidden Transformer Attention) -->
+      <circle cx="80" cy="20" r="7.5" fill="#1e1b4b" stroke="#a855f7" stroke-width="2"/>
+      <circle cx="80" cy="20" r="3" fill="#f43f5e"/>
+      <circle cx="80" cy="70" r="8.5" fill="#1e1b4b" stroke="#c084fc" stroke-width="2.2"/>
+      <circle cx="80" cy="70" r="4" fill="#38bdf8"/>
+      <circle cx="80" cy="120" r="7.5" fill="#1e1b4b" stroke="#a855f7" stroke-width="2"/>
+      <circle cx="80" cy="120" r="3" fill="#f43f5e"/>
+
+      <!-- Layer 3 Nodes (Output / Embedding Projection) -->
+      <circle cx="140" cy="45" r="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/>
+      <circle cx="140" cy="45" r="3.5" fill="#7dd3fc"/>
+      <circle cx="140" cy="95" r="8" fill="#0c4a6e" stroke="#38bdf8" stroke-width="2"/>
+      <circle cx="140" cy="95" r="3.5" fill="#7dd3fc"/>
+    </g>
+
+    <!-- Floating PyTorch Flame Badge -->
+    <g transform="translate(15, 145)">
+      <rect width="40" height="40" rx="12" fill="#0f172a" fill-opacity="0.9" stroke="#f43f5e" stroke-width="1.2" stroke-opacity="0.5"/>
+      <circle cx="20" cy="20" r="9" fill="none" stroke="#f43f5e" stroke-width="2"/>
+      <circle cx="25" cy="15" r="2.5" fill="#f43f5e"/>
+      <path d="M 20 12 L 18 20 L 23 22 Z" fill="#f43f5e"/>
+    </g>
+
+    <!-- Floating Vector Embedding Badge -->
+    <g transform="translate(145, 135)">
+      <rect width="40" height="40" rx="12" fill="#0f172a" fill-opacity="0.9" stroke="#38bdf8" stroke-width="1.2" stroke-opacity="0.5"/>
+      <text x="20" y="25" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, sans-serif" font-size="10.5" font-weight="900" fill="#7dd3fc">RAG</text>
+    </g>
+  </g>
+
+  <!-- Bottom border glow -->
+  <rect y="248" width="800" height="2" fill="url(#glow-ai)"/>
+</svg>

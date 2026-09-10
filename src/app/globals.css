@@ -1,0 +1,285 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --background: #f8fafc;
+    --foreground: #090d16;
+    --brand-primary: #0284c7;
+    --brand-dark: #0369a1;
+    --brand-light: #f0f9ff;
+    --brand-accent: #38bdf8;
+    --brand-surface: #ffffff;
+    --card-border: rgba(14, 165, 233, 0.16);
+  }
+
+  * {
+    border-color: #e2e8f0;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    scroll-padding-top: 5.5rem;
+  }
+
+  body {
+    background-color: var(--background);
+    color: var(--foreground);
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    -webkit-font-smoothing: antialiased;
+  }
+}
+
+/* Custom Scrollbar */
+::-webkit-scrollbar {
+  width: 8px;
+}
+::-webkit-scrollbar-track {
+  background: #f1f5f9;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* Glassmorphic utilities */
+.glass-nav {
+  background: rgba(255, 255, 255, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(255, 255, 255, 0.8);
+}
+
+.glass-card {
+  background: rgba(255, 255, 255, 0.9);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(226, 232, 240, 0.8);
+}
+
+.glass-dark {
+  background: rgba(9, 13, 22, 0.85);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+/* Glow and gradient effects */
+.glow-blue,
+.glow-sky {
+  box-shadow: 0 0 40px -10px rgba(14, 165, 233, 0.35);
+}
+
+.glow-subtle {
+  box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.04), 0 0 1px 1px rgba(0, 0, 0, 0.02);
+}
+
+.kiwi-gradient-text {
+  background: linear-gradient(135deg, #0369a1 0%, #0284c7 50%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.kiwi-dark-gradient-text {
+  background: linear-gradient(135deg, #ffffff 0%, #bae6fd 60%, #38bdf8 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+@keyframes pulse-subtle {
+  0%, 100% { opacity: 0.2; transform: scale(1); }
+  50% { opacity: 0.35; transform: scale(1.05); }
+}
+
+.animate-pulse-subtle {
+  animation: pulse-subtle 8s ease-in-out infinite;
+}
+
+/* Floating Ambient Aurora Orbs */
+@keyframes aurora-1 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(60px, -45px, 0) scale(1.15) rotate(12deg);
+  }
+  66% {
+    transform: translate3d(-50px, 35px, 0) scale(0.92) rotate(-8deg);
+  }
+}
+
+@keyframes aurora-2 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1) rotate(0deg);
+  }
+  33% {
+    transform: translate3d(-70px, 50px, 0) scale(1.12) rotate(-15deg);
+  }
+  66% {
+    transform: translate3d(45px, -55px, 0) scale(0.94) rotate(10deg);
+  }
+}
+
+@keyframes aurora-3 {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(55px, 60px, 0) scale(1.22);
+  }
+}
+
+.animate-aurora-1 {
+  animation: aurora-1 18s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-aurora-2 {
+  animation: aurora-2 24s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-aurora-3 {
+  animation: aurora-3 20s ease-in-out infinite;
+  will-change: transform;
+}
+
+/* Touch Ripple Tactile Feedback */
+@keyframes touch-ripple-wave {
+  0% {
+    transform: scale(0);
+    opacity: 0.55;
+  }
+  60% {
+    opacity: 0.3;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.touch-ripple-effect {
+  position: absolute;
+  border-radius: 9999px;
+  pointer-events: none;
+  transform-origin: center center;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.45) 0%, rgba(14, 165, 233, 0.22) 55%, transparent 85%);
+  animation: touch-ripple-wave 620ms cubic-bezier(0.1, 0.75, 0.2, 1) forwards;
+  z-index: 30;
+  will-change: transform, opacity;
+}
+
+/* Hide Next.js dev indicator & Turbopack badge overlay */
+nextjs-portal,
+[data-nextjs-dev-tools-button],
+[data-nextjs-toast],
+[data-nextjs-dev-overlay],
+div[data-nextjs-dev-overlay-root] {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+  visibility: hidden !important;
+}
+
+/* ==========================================================================
+   Modern Scroll-Triggered Reveal Animations
+   ========================================================================== */
+
+[data-reveal],
+.reveal-init {
+  opacity: 0;
+  transition-property: opacity, transform;
+  transition-duration: var(--reveal-duration, 650ms);
+  transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+  will-change: opacity, transform;
+}
+
+/* Directional entrance variants */
+[data-reveal]:not([data-reveal="down"]):not([data-reveal="left"]):not([data-reveal="right"]):not([data-reveal="zoom"]):not([data-reveal="fade"]),
+[data-reveal="up"],
+.reveal-up {
+  transform: translate3d(0, 24px, 0);
+}
+
+[data-reveal="down"],
+.reveal-down {
+  transform: translate3d(0, -20px, 0);
+}
+
+[data-reveal="left"],
+.reveal-left {
+  transform: translate3d(24px, 0, 0);
+}
+
+[data-reveal="right"],
+.reveal-right {
+  transform: translate3d(-24px, 0, 0);
+}
+
+[data-reveal="zoom"],
+.reveal-zoom {
+  transform: scale3d(0.96, 0.96, 1);
+}
+
+[data-reveal="fade"],
+.reveal-fade {
+  transform: none;
+}
+
+/* Revealed state */
+[data-reveal].is-revealed,
+.reveal-init.is-revealed {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+}
+
+/* After reveal completes, release will-change to save GPU memory */
+[data-reveal].is-revealed.reveal-done,
+.reveal-init.is-revealed.reveal-done {
+  will-change: auto;
+}
+
+/* Stagger presets */
+.delay-50 { --reveal-delay: 50ms; }
+.delay-80 { --reveal-delay: 80ms; }
+.delay-100 { --reveal-delay: 100ms; }
+.delay-150 { --reveal-delay: 150ms; }
+.delay-160 { --reveal-delay: 160ms; }
+.delay-200 { --reveal-delay: 200ms; }
+.delay-240 { --reveal-delay: 240ms; }
+.delay-250 { --reveal-delay: 250ms; }
+.delay-300 { --reveal-delay: 300ms; }
+.delay-320 { --reveal-delay: 320ms; }
+.delay-350 { --reveal-delay: 350ms; }
+.delay-400 { --reveal-delay: 400ms; }
+.delay-480 { --reveal-delay: 480ms; }
+.delay-500 { --reveal-delay: 500ms; }
+
+/* Subtle card hover micro-elevation */
+.card-hover-subtle {
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.28s ease;
+}
+.card-hover-subtle:hover {
+  transform: translateY(-2px);
+}
+
+/* Accessibility: prefers-reduced-motion override */
+@media (prefers-reduced-motion: reduce) {
+  [data-reveal],
+  .reveal-init,
+  .reveal-up,
+  .reveal-down,
+  .reveal-left,
+  .reveal-right,
+  .reveal-zoom,
+  .reveal-fade {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
+    animation: none !important;
+    will-change: auto !important;
+  }
+}
