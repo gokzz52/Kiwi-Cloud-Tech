@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '../../../../../auth';
 import { authenticateOrRegisterGoogleMember } from '@/lib/memberStorage';
 import { generateMemberSessionToken, KCT_MEMBER_COOKIE } from '@/lib/memberAuth';
+import { dispatchGoogleWelcomeEmail, dispatchGoogleSignInEmail } from '@/lib/notifier';
 
 export const dynamic = 'force-dynamic';
 
@@ -44,6 +45,19 @@ export async function GET(req: NextRequest) {
     path: '/',
     maxAge: 30 * 24 * 60 * 60,
   });
+
+  // Send email notification — non-blocking
+  if (result.isNew) {
+    // First-time Google sign-up → full welcome email
+    dispatchGoogleWelcomeEmail(result.profile).catch((err) =>
+      console.error('[Google Welcome Email Error]', err)
+    );
+  } else {
+    // Returning member → sign-in alert email
+    dispatchGoogleSignInEmail(result.profile).catch((err) =>
+      console.error('[Google Sign-In Email Error]', err)
+    );
+  }
 
   return response;
 }

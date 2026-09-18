@@ -450,3 +450,145 @@ export async function dispatchPasswordResetSuccessEmail(params: {
   return { emailSent: mailRes.sent, note: mailRes.note };
 }
 
+
+// -----------------------------------------------------------------------------
+// Google OAuth — Welcome email (first-time sign-up via Google)
+// -----------------------------------------------------------------------------
+export async function dispatchGoogleWelcomeEmail(member: MemberProfile): Promise<{ emailSent: boolean; note: string }> {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://careers.kiwicloudtech.co.in';
+  const adminEmail = process.env.ADMIN_EMAIL || 'info@kiwicloudtech.co.in';
+
+  const emailHtml = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 620px; margin: 0 auto; padding: 28px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
+      <div style="border-bottom: 2px solid #0284c7; padding-bottom: 18px; margin-bottom: 24px;">
+        <span style="font-size: 22px; font-weight: 800; color: #0f172a;">Kiwi <span style="color: #0284c7;">Cloud Tech</span></span>
+        <p style="color: #64748b; font-size: 13px; margin: 6px 0 0 0;">Empowering High-Performance Cloud, DevOps & AI Careers</p>
+      </div>
+
+      <h2 style="color: #0f172a; margin: 0 0 12px 0; font-size: 20px;">🎉 Welcome to Kiwi Cloud Tech, ${member.name}!</h2>
+      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 20px 0;">
+        You've successfully joined Kiwi Cloud Tech using your Google account. Your member profile is now active and ready to go!
+      </p>
+
+      <div style="background-color: #f0f9ff; border: 1px solid #bae6fd; border-radius: 12px; padding: 18px; margin-bottom: 24px;">
+        <h3 style="margin: 0 0 12px 0; font-size: 14px; text-transform: uppercase; letter-spacing: 0.05em; color: #0369a1;">Your Account Details</h3>
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+          <tr style="border-bottom: 1px solid #e0f2fe;">
+            <td style="padding: 8px 0; color: #64748b; width: 40%;">Member ID:</td>
+            <td style="padding: 8px 0; color: #0f172a; font-weight: 600; font-family: monospace;">${member.id}</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e0f2fe;">
+            <td style="padding: 8px 0; color: #64748b;">Google Email:</td>
+            <td style="padding: 8px 0; color: #0f172a; font-weight: 600;">${member.email}</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #e0f2fe;">
+            <td style="padding: 8px 0; color: #64748b;">Signed In Via:</td>
+            <td style="padding: 8px 0; color: #0284c7; font-weight: 700;">Google OAuth</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #64748b;">Learning Track:</td>
+            <td style="padding: 8px 0; color: #0284c7; font-weight: 700;">${member.interestTrack}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="background-color: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 12px; padding: 20px; margin-bottom: 24px;">
+        <h3 style="margin: 0 0 8px 0; font-size: 15px; color: #065f46;">💬 Have Questions? We're Here!</h3>
+        <p style="color: #047857; font-size: 14px; line-height: 1.6; margin: 0 0 10px 0;">
+          Reach out for cohort schedules, syllabus roadmaps, or 1-on-1 mentoring:
+        </p>
+        <ul style="margin: 0; padding-left: 20px; color: #065f46; font-size: 14px; line-height: 1.8;">
+          <li><strong>WhatsApp:</strong> <a href="https://wa.me/918073556931" style="color: #059669;">+91 80735 56931</a></li>
+          <li><strong>Email:</strong> <a href="mailto:info@kiwicloudtech.co.in" style="color: #059669;">info@kiwicloudtech.co.in</a></li>
+          <li><strong>Office:</strong> Coimbatore & Pollachi, Tamil Nadu</li>
+        </ul>
+      </div>
+
+      <div style="text-align: center; margin: 28px 0;">
+        <a href="${siteUrl}/member" style="display: inline-block; background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; text-decoration: none; padding: 13px 28px; font-weight: 700; border-radius: 10px; font-size: 15px; box-shadow: 0 4px 12px rgba(2,132,199,0.25);">
+          Go to Member Portal →
+        </a>
+      </div>
+
+      <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; text-align: center; color: #94a3b8; font-size: 12px;">
+        Kiwi Cloud Tech Private Limited • Coimbatore & Pollachi, Tamil Nadu<br/>
+        © ${new Date().getFullYear()} Kiwi Cloud Tech. All rights reserved.
+      </div>
+    </div>
+  `;
+
+  const mailRes = await sendMailDelivery({
+    to: member.email,
+    bcc: adminEmail,
+    subject: `🎉 Welcome to Kiwi Cloud Tech, ${member.name}! (Google Sign-In)`,
+    html: emailHtml,
+  });
+
+  return { emailSent: mailRes.sent, note: mailRes.note };
+}
+
+// -----------------------------------------------------------------------------
+// Google OAuth — Sign-in notification email (returning members)
+// -----------------------------------------------------------------------------
+export async function dispatchGoogleSignInEmail(member: MemberProfile): Promise<{ emailSent: boolean; note: string }> {
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://careers.kiwicloudtech.co.in';
+  const loginTime = new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' });
+
+  const emailHtml = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 28px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
+      <div style="border-bottom: 2px solid #0284c7; padding-bottom: 16px; margin-bottom: 24px;">
+        <span style="font-size: 22px; font-weight: 800; color: #0f172a;">Kiwi <span style="color: #0284c7;">Cloud Tech</span></span>
+        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">Account Sign-In Notification</p>
+      </div>
+
+      <h2 style="color: #0f172a; margin: 0 0 12px 0; font-size: 20px;">🔐 New Sign-In to Your Account</h2>
+      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 20px 0;">
+        Hello <strong>${member.name}</strong>, a new sign-in to your Kiwi Cloud Tech account was detected via <strong>Google</strong>.
+      </p>
+
+      <div style="background-color: #f8fafc; border: 1px solid #e2e8f0; border-radius: 12px; padding: 18px; margin-bottom: 24px;">
+        <table style="width: 100%; border-collapse: collapse; font-size: 14px;">
+          <tr style="border-bottom: 1px solid #f1f5f9;">
+            <td style="padding: 8px 0; color: #64748b; width: 40%;">Account Email:</td>
+            <td style="padding: 8px 0; color: #0f172a; font-weight: 600;">${member.email}</td>
+          </tr>
+          <tr style="border-bottom: 1px solid #f1f5f9;">
+            <td style="padding: 8px 0; color: #64748b;">Sign-In Method:</td>
+            <td style="padding: 8px 0; color: #0284c7; font-weight: 700;">Google OAuth</td>
+          </tr>
+          <tr>
+            <td style="padding: 8px 0; color: #64748b;">Time (IST):</td>
+            <td style="padding: 8px 0; color: #0f172a; font-weight: 600;">${loginTime}</td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: 10px; padding: 14px 16px; margin-bottom: 24px;">
+        <p style="color: #991b1b; font-size: 13px; line-height: 1.5; margin: 0;">
+          <strong>Wasn't you?</strong> If you did not sign in, contact us immediately at
+          <a href="mailto:info@kiwicloudtech.co.in" style="color: #dc2626;">info@kiwicloudtech.co.in</a>
+          or WhatsApp <a href="https://wa.me/918073556931" style="color: #dc2626;">+91 80735 56931</a>.
+        </p>
+      </div>
+
+      <div style="text-align: center; margin: 24px 0;">
+        <a href="${siteUrl}/member" style="display: inline-block; background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; text-decoration: none; padding: 12px 28px; font-weight: 700; border-radius: 10px; font-size: 15px;">
+          Go to Member Portal →
+        </a>
+      </div>
+
+      <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; text-align: center; color: #94a3b8; font-size: 12px;">
+        Kiwi Cloud Tech Private Limited • Coimbatore & Pollachi, Tamil Nadu<br/>
+        © ${new Date().getFullYear()} Kiwi Cloud Tech. All rights reserved.
+      </div>
+    </div>
+  `;
+
+  const mailRes = await sendMailDelivery({
+    to: member.email,
+    subject: `🔐 New Sign-In Detected — Kiwi Cloud Tech`,
+    html: emailHtml,
+  });
+
+  return { emailSent: mailRes.sent, note: mailRes.note };
+}
