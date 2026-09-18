@@ -8,24 +8,24 @@
  * Locally (dev): falls back to JSON files — no extra setup needed.
  */
 
-const IS_UPSTASH = !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
+const IS_UPSTASH = !!(
+  (process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL) &&
+  (process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN)
+);
+
+const REDIS_URL = process.env.UPSTASH_REDIS_REST_URL || process.env.KV_REST_API_URL || '';
+const REDIS_TOKEN = process.env.UPSTASH_REDIS_REST_TOKEN || process.env.KV_REST_API_TOKEN || '';
 
 // ─── Upstash Redis (production) ───────────────────────────────────────────────
 async function redisGet<T>(key: string): Promise<T | null> {
   const { Redis } = await import('@upstash/redis');
-  const redis = new Redis({
-    url: process.env.UPSTASH_REDIS_REST_URL!,
-    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-  });
+  const redis = new Redis({ url: REDIS_URL, token: REDIS_TOKEN });
   return redis.get<T>(key);
 }
 
 async function redisSet(key: string, value: unknown): Promise<void> {
   const { Redis } = await import('@upstash/redis');
-  const redis = new Redis({
-    url: process.env.UPSTASH_REDIS_REST_URL!,
-    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-  });
+  const redis = new Redis({ url: REDIS_URL, token: REDIS_TOKEN });
   await redis.set(key, value);
 }
 
