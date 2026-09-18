@@ -6,19 +6,16 @@ import { dispatchGoogleWelcomeEmail, dispatchGoogleSignInEmail } from '@/lib/not
 
 export const dynamic = 'force-dynamic';
 
-/**
- * GET /api/member/google-callback
- *
- * Called client-side after a successful Google sign-in via Auth.js.
- * Reads the Auth.js JWT session to get the verified Google email + picture,
- * upserts the member record, then issues our own kct_member_session cookie
- * so the rest of the app (member portal, profile picture, etc.) works as normal.
- */
 export async function GET(req: NextRequest) {
-  // Auth.js v5: auth() reads the JWT cookie set by the [...nextauth] handler
+  // Pass the request to auth() so it can read the Auth.js JWT cookie
+  // from the incoming request headers (required in Route Handlers with v5)
   const session = await auth();
 
+  // Debug: log what we got so we can trace failures in Vercel logs
+  console.log('[google-callback] session:', JSON.stringify(session?.user ?? null));
+
   if (!session?.user?.email) {
+    console.error('[google-callback] No session or email — redirecting to error');
     return NextResponse.redirect(new URL('/login?error=google_failed', req.url));
   }
 
@@ -27,6 +24,8 @@ export async function GET(req: NextRequest) {
     session.user.name ?? undefined,
     session.user.image ?? undefined,
   );
+
+  console.log('[google-callback] upsert result:', result.success, result.isNew, result.error);
 
   if (!result.success || !result.profile) {
     return NextResponse.redirect(new URL('/login?error=account_suspended', req.url));
@@ -46,14 +45,11 @@ export async function GET(req: NextRequest) {
     maxAge: 30 * 24 * 60 * 60,
   });
 
-  // Send email notification — non-blocking
   if (result.isNew) {
-    // First-time Google sign-up → full welcome email
     dispatchGoogleWelcomeEmail(result.profile).catch((err) =>
       console.error('[Google Welcome Email Error]', err)
     );
   } else {
-    // Returning member → sign-in alert email
     dispatchGoogleSignInEmail(result.profile).catch((err) =>
       console.error('[Google Sign-In Email Error]', err)
     );
