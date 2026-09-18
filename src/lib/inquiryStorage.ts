@@ -1,22 +1,10 @@
-import fs from 'fs/promises';
-import path from 'path';
 import { InquiryPayload, InquiryRecord, SubscriberRecord } from '@/types/inquiry';
+import { listGet, listSet } from '@/lib/kvStore';
 
-const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? path.join('/tmp', 'kct-data') : path.join(process.cwd(), 'data'));
-const INQUIRIES_FILE = path.join(DATA_DIR, 'inquiries.json');
-const SUBSCRIBERS_FILE = path.join(DATA_DIR, 'subscribers.json');
-
-async function ensureDirectoryExists() {
-  try {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-  } catch {
-    // Directory already exists or read-only
-  }
-}
+const INQUIRIES_KEY = 'inquiries';
+const SUBSCRIBERS_KEY = 'subscribers';
 
 export async function saveInquiry(payload: InquiryPayload, ip?: string): Promise<InquiryRecord> {
-  await ensureDirectoryExists();
-
   const record: InquiryRecord = {
     ...payload,
     id: `inq_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
@@ -25,47 +13,18 @@ export async function saveInquiry(payload: InquiryPayload, ip?: string): Promise
     status: 'NEW',
   };
 
-  let existing: InquiryRecord[] = [];
-  try {
-    const content = await fs.readFile(INQUIRIES_FILE, 'utf-8');
-    existing = JSON.parse(content);
-  } catch {
-    existing = [];
-  }
-
-  existing.unshift(record);
-
-  // Keep most recent 500 inquiries
-  if (existing.length > 500) {
-    existing = existing.slice(0, 500);
-  }
-
-  try {
-    await fs.writeFile(INQUIRIES_FILE, JSON.stringify(existing, null, 2), 'utf-8');
-  } catch (err) {
-    console.warn('[Storage] Could not write to inquiries file (read-only filesystem):', err);
-  }
-
+  let existing = await listGet<InquiryRecord>(INQUIRIES_KEY);
+  existing = [record, ...existing].slice(0, 500); // keep latest 500
+  await listSet<InquiryRecord>(INQUIRIES_KEY, existing);
   return record;
 }
 
 export async function saveSubscriber(email: string): Promise<SubscriberRecord> {
-  await ensureDirectoryExists();
-
   const normalizedEmail = email.trim().toLowerCase();
-  let existing: SubscriberRecord[] = [];
-
-  try {
-    const content = await fs.readFile(SUBSCRIBERS_FILE, 'utf-8');
-    existing = JSON.parse(content);
-  } catch {
-    existing = [];
-  }
+  const existing = await listGet<SubscriberRecord>(SUBSCRIBERS_KEY);
 
   const found = existing.find((s) => s.email.toLowerCase() === normalizedEmail);
-  if (found) {
-    return found;
-  }
+  if (found) return found;
 
   const record: SubscriberRecord = {
     id: `sub_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
@@ -73,33 +32,16 @@ export async function saveSubscriber(email: string): Promise<SubscriberRecord> {
     subscribedAt: new Date().toISOString(),
   };
 
-  existing.unshift(record);
-  try {
-    await fs.writeFile(SUBSCRIBERS_FILE, JSON.stringify(existing, null, 2), 'utf-8');
-  } catch (err) {
-    console.warn('[Storage] Could not write to subscribers file (read-only filesystem):', err);
-  }
+  await listSet<SubscriberRecord>(SUBSCRIBERS_KEY, [record, ...existing]);
   return record;
 }
 
 export async function getInquiries(): Promise<InquiryRecord[]> {
-  await ensureDirectoryExists();
-  try {
-    const content = await fs.readFile(INQUIRIES_FILE, 'utf-8');
-    return JSON.parse(content);
-  } catch {
-    return [];
-  }
+  return listGet<InquiryRecord>(INQUIRIES_KEY);
 }
 
 export async function getSubscribers(): Promise<SubscriberRecord[]> {
-  await ensureDirectoryExists();
-  try {
-    const content = await fs.readFile(SUBSCRIBERS_FILE, 'utf-8');
-    return JSON.parse(content);
-  } catch {
-    return [];
-  }
+  return listGet<SubscriberRecord>(SUBSCRIBERS_KEY);
 }
 
 export async function updateInquiryStatus(
@@ -107,28 +49,16 @@ export async function updateInquiryStatus(
   status: 'NEW' | 'CONTACTED' | 'ENROLLED' | 'ARCHIVED',
   notes?: string
 ): Promise<InquiryRecord | null> {
-  await ensureDirectoryExists();
-  try {
-    const content = await fs.readFile(INQUIRIES_FILE, 'utf-8');
-    const existing: InquiryRecord[] = JSON.parse(content);
-    const index = existing.findIndex((i) => i.id === id);
-    if (index === -1) return null;
+  const existing = await listGet<InquiryRecord>(INQUIRIES_KEY);
+  const index = existing.findIndex((i) => i.id === id);
+  if (index === -1) return null;
 
-    existing[index] = {
-      ...existing[index],
-      status,
-      notes: notes !== undefined ? notes : existing[index].notes,
-    };
+  existing[index] = {
+    ...existing[index],
+    status,
+    notes: notes !== undefined ? notes : existing[index].notes,
+  };
 
-    try {
-      await fs.writeFile(INQUIRIES_FILE, JSON.stringify(existing, null, 2), 'utf-8');
-    } catch (err) {
-      console.warn('[Storage] Could not write updated inquiry (read-only filesystem):', err);
-    }
-    return existing[index];
-  } catch {
-    return null;
-  }
+  await listSet<InquiryRecord>(INQUIRIES_KEY, existing);
+  return existing[index];
 }
-
-

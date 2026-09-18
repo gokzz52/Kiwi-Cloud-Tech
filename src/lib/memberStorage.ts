@@ -1,18 +1,11 @@
-import fs from 'fs/promises';
-import path from 'path';
 import crypto from 'crypto';
 import { MemberRecord, MemberProfile, RegisterMemberPayload } from '@/types/member';
+import { listGet, listSet } from '@/lib/kvStore';
 
-const DATA_DIR = process.env.DATA_DIR || (process.env.VERCEL ? path.join('/tmp', 'kct-data') : path.join(process.cwd(), 'data'));
-const MEMBERS_FILE = path.join(DATA_DIR, 'members.json');
+const MEMBERS_KEY = 'members';
+const OTPS_KEY = 'password_reset_otps';
 
-async function ensureDirectoryExists() {
-  try {
-    await fs.mkdir(DATA_DIR, { recursive: true });
-  } catch {
-    // Directory already exists or read-only
-  }
-}
+// ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function toSafeProfile(record: MemberRecord): MemberProfile {
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -24,23 +17,23 @@ function hashPassword(password: string, salt: string): string {
   return crypto.scryptSync(password, salt, 64).toString('hex');
 }
 
+async function getMembers(): Promise<MemberRecord[]> {
+  return listGet<MemberRecord>(MEMBERS_KEY);
+}
+
+async function saveMembers(records: MemberRecord[]): Promise<void> {
+  await listSet<MemberRecord>(MEMBERS_KEY, records);
+}
+
+// ─── Public API ───────────────────────────────────────────────────────────────
+
 export async function registerMember(
   payload: RegisterMemberPayload,
   ip?: string
 ): Promise<{ success: boolean; profile?: MemberProfile; error?: string }> {
-  await ensureDirectoryExists();
-
   const normalizedEmail = payload.email.trim().toLowerCase();
-  let existing: MemberRecord[] = [];
+  const existing = await getMembers();
 
-  try {
-    const content = await fs.readFile(MEMBERS_FILE, 'utf-8');
-    existing = JSON.parse(content);
-  } catch {
-    existing = [];
-  }
-
-  // Check if member already registered
   const duplicate = existing.find((m) => m.email.toLowerCase() === normalizedEmail);
   if (duplicate) {
     return { success: false, error: 'An account with this email already exists. Please log in.' };
@@ -61,16 +54,10 @@ export async function registerMember(
     createdAt: new Date().toISOString(),
     lastLoginAt: new Date().toISOString(),
     ip,
+    authProvider: 'email',
   };
 
-  existing.unshift(newRecord);
-
-  try {
-    await fs.writeFile(MEMBERS_FILE, JSON.stringify(existing, null, 2), 'utf-8');
-  } catch (err) {
-    console.warn('[Storage] Could not write to members file (read-only filesystem):', err);
-  }
-
+  await saveMembers([newRecord, ...existing]);
   return { success: true, profile: toSafeProfile(newRecord) };
 }
 
@@ -78,17 +65,8 @@ export async function authenticateMember(
   email: string,
   password: string
 ): Promise<{ success: boolean; profile?: MemberProfile; error?: string }> {
-  await ensureDirectoryExists();
-
   const normalizedEmail = email.trim().toLowerCase();
-  let existing: MemberRecord[] = [];
-
-  try {
-    const content = await fs.readFile(MEMBERS_FILE, 'utf-8');
-    existing = JSON.parse(content);
-  } catch {
-    return { success: false, error: 'Invalid email or password.' };
-  }
+  const existing = await getMembers();
 
   const memberIndex = existing.findIndex((m) => m.email.toLowerCase() === normalizedEmail);
   if (memberIndex === -1) {
@@ -101,7 +79,6 @@ export async function authenticateMember(
   }
 
   const calculatedHash = hashPassword(password, member.salt);
-
   const hashBuffer = Buffer.from(member.passwordHash, 'hex');
   const calcBuffer = Buffer.from(calculatedHash, 'hex');
 
@@ -109,38 +86,21 @@ export async function authenticateMember(
     return { success: false, error: 'Invalid email or password.' };
   }
 
-  // Update last login timestamp
   existing[memberIndex].lastLoginAt = new Date().toISOString();
-  try {
-    await fs.writeFile(MEMBERS_FILE, JSON.stringify(existing, null, 2), 'utf-8');
-  } catch {
-    // Non-fatal if read-only
-  }
+  await saveMembers(existing);
 
   return { success: true, profile: toSafeProfile(existing[memberIndex]) };
 }
 
 export async function getMemberById(id: string): Promise<MemberProfile | null> {
-  await ensureDirectoryExists();
-  try {
-    const content = await fs.readFile(MEMBERS_FILE, 'utf-8');
-    const existing: MemberRecord[] = JSON.parse(content);
-    const member = existing.find((m) => m.id === id);
-    return member ? toSafeProfile(member) : null;
-  } catch {
-    return null;
-  }
+  const existing = await getMembers();
+  const member = existing.find((m) => m.id === id);
+  return member ? toSafeProfile(member) : null;
 }
 
 export async function getAllMembers(): Promise<MemberProfile[]> {
-  await ensureDirectoryExists();
-  try {
-    const content = await fs.readFile(MEMBERS_FILE, 'utf-8');
-    const existing: MemberRecord[] = JSON.parse(content);
-    return existing.map(toSafeProfile);
-  } catch {
-    return [];
-  }
+  const existing = await getMembers();
+  return existing.map(toSafeProfile);
 }
 
 export async function authenticateOrRegisterGoogleMember(
@@ -148,16 +108,8 @@ export async function authenticateOrRegisterGoogleMember(
   name?: string,
   picture?: string,
 ): Promise<{ success: boolean; profile?: MemberProfile; isNew?: boolean; error?: string }> {
-  await ensureDirectoryExists();
   const normalizedEmail = email.trim().toLowerCase();
-
-  let existing: MemberRecord[] = [];
-  try {
-    const content = await fs.readFile(MEMBERS_FILE, 'utf-8');
-    existing = JSON.parse(content);
-  } catch {
-    existing = [];
-  }
+  const existing = await getMembers();
 
   const existingIndex = existing.findIndex((m) => m.email.toLowerCase() === normalizedEmail);
 
@@ -167,17 +119,11 @@ export async function authenticateOrRegisterGoogleMember(
       return { success: false, error: 'This account has been suspended. Please contact support.' };
     }
     existing[existingIndex].lastLoginAt = new Date().toISOString();
-    // Refresh picture on every Google login so it stays current
     if (picture) existing[existingIndex].picture = picture;
-    try {
-      await fs.writeFile(MEMBERS_FILE, JSON.stringify(existing, null, 2), 'utf-8');
-    } catch {
-      // Non-fatal
-    }
-    return { success: true, profile: toSafeProfile(member), isNew: false };
+    await saveMembers(existing);
+    return { success: true, profile: toSafeProfile(existing[existingIndex]), isNew: false };
   }
 
-  // Create new member record through Google Auth
   const displayName = name?.trim() || normalizedEmail.split('@')[0];
   const salt = crypto.randomBytes(16).toString('hex');
   const randomPassword = crypto.randomBytes(24).toString('hex');
@@ -198,21 +144,17 @@ export async function authenticateOrRegisterGoogleMember(
     authProvider: 'google',
   };
 
-  existing.unshift(newRecord);
-  try {
-    await fs.writeFile(MEMBERS_FILE, JSON.stringify(existing, null, 2), 'utf-8');
-  } catch (err) {
-    console.warn('[Storage] Could not write to members file:', err);
-  }
-
+  await saveMembers([newRecord, ...existing]);
   return { success: true, profile: toSafeProfile(newRecord), isNew: true };
 }
 
-// -----------------------------------------------------------------------------
-// OTP Management & Password Reset
-// -----------------------------------------------------------------------------
+export async function findMemberByEmail(email: string): Promise<MemberRecord | null> {
+  const normalized = email.trim().toLowerCase();
+  const existing = await getMembers();
+  return existing.find((m) => m.email.toLowerCase() === normalized) || null;
+}
 
-const OTPS_FILE = path.join(DATA_DIR, 'password_reset_otps.json');
+// ─── OTP / Password Reset ─────────────────────────────────────────────────────
 
 interface OtpRecord {
   email: string;
@@ -226,35 +168,14 @@ interface OtpRecord {
 }
 
 async function getStoredOtps(): Promise<OtpRecord[]> {
-  await ensureDirectoryExists();
-  try {
-    const content = await fs.readFile(OTPS_FILE, 'utf-8');
-    const records: OtpRecord[] = JSON.parse(content);
-    return records.filter((r) => Date.now() < r.expiresAt || (r.resetTokenExpiresAt && Date.now() < r.resetTokenExpiresAt));
-  } catch {
-    return [];
-  }
+  const records = await listGet<OtpRecord>(OTPS_KEY);
+  return records.filter(
+    (r) => Date.now() < r.expiresAt || (r.resetTokenExpiresAt && Date.now() < r.resetTokenExpiresAt)
+  );
 }
 
 async function saveStoredOtps(records: OtpRecord[]): Promise<void> {
-  await ensureDirectoryExists();
-  try {
-    await fs.writeFile(OTPS_FILE, JSON.stringify(records, null, 2), 'utf-8');
-  } catch (err) {
-    console.warn('[Storage] Could not write to OTP file:', err);
-  }
-}
-
-export async function findMemberByEmail(email: string): Promise<MemberRecord | null> {
-  await ensureDirectoryExists();
-  const normalized = email.trim().toLowerCase();
-  try {
-    const content = await fs.readFile(MEMBERS_FILE, 'utf-8');
-    const existing: MemberRecord[] = JSON.parse(content);
-    return existing.find((m) => m.email.toLowerCase() === normalized) || null;
-  } catch {
-    return null;
-  }
+  await listSet<OtpRecord>(OTPS_KEY, records);
 }
 
 export async function generateAndStorePasswordResetOtp(email: string): Promise<{
@@ -267,15 +188,13 @@ export async function generateAndStorePasswordResetOtp(email: string): Promise<{
   if (!member) {
     return { success: false, error: 'No account registered with this email address.' };
   }
-
   if (member.status === 'SUSPENDED') {
     return { success: false, error: 'This account has been suspended. Please contact support.' };
   }
 
-  // Generate a secure 6-digit numeric OTP
   const otpNumber = crypto.randomInt(100000, 1000000);
   const otp = otpNumber.toString();
-  const expiresAt = Date.now() + 10 * 60 * 1000; // 10 minutes
+  const expiresAt = Date.now() + 10 * 60 * 1000;
   const normalizedEmail = email.trim().toLowerCase();
 
   const record: OtpRecord = {
@@ -288,8 +207,7 @@ export async function generateAndStorePasswordResetOtp(email: string): Promise<{
 
   const otps = await getStoredOtps();
   const filtered = otps.filter((item) => item.email.toLowerCase() !== normalizedEmail);
-  filtered.unshift(record);
-  await saveStoredOtps(filtered);
+  await saveStoredOtps([record, ...filtered]);
 
   return { success: true, otp, memberName: member.name };
 }
@@ -327,7 +245,6 @@ export async function verifyOtpCodeOnly(
     return { success: false, error: 'Invalid verification code. Please check your Gmail and try again.' };
   }
 
-  // OTP is verified! Generate a secure resetToken valid for 15 minutes
   const resetToken = crypto.randomBytes(32).toString('hex');
   record.verified = true;
   record.resetToken = resetToken;
@@ -357,7 +274,6 @@ export async function resetPasswordWithToken(
   }
 
   const record = otps[recordIndex];
-
   if (
     !record.verified ||
     !record.resetToken ||
@@ -367,16 +283,7 @@ export async function resetPasswordWithToken(
     return { success: false, error: 'Invalid or expired session. Please verify OTP again.' };
   }
 
-  // Update password in members.json
-  await ensureDirectoryExists();
-  let existing: MemberRecord[] = [];
-  try {
-    const content = await fs.readFile(MEMBERS_FILE, 'utf-8');
-    existing = JSON.parse(content);
-  } catch {
-    return { success: false, error: 'Member database unavailable.' };
-  }
-
+  const existing = await getMembers();
   const memberIndex = existing.findIndex((m) => m.email.toLowerCase() === normalizedEmail);
   if (memberIndex === -1) {
     return { success: false, error: 'Member account not found.' };
@@ -384,18 +291,10 @@ export async function resetPasswordWithToken(
 
   const salt = crypto.randomBytes(16).toString('hex');
   const passwordHash = hashPassword(newPassword, salt);
-
   existing[memberIndex].salt = salt;
   existing[memberIndex].passwordHash = passwordHash;
+  await saveMembers(existing);
 
-  try {
-    await fs.writeFile(MEMBERS_FILE, JSON.stringify(existing, null, 2), 'utf-8');
-  } catch (err) {
-    console.error('[Storage] Error saving updated password:', err);
-    return { success: false, error: 'Failed to save new password. Please try again.' };
-  }
-
-  // Remove the OTP/token record
   otps.splice(recordIndex, 1);
   await saveStoredOtps(otps);
 
@@ -441,16 +340,7 @@ export async function verifyAndResetMemberPassword(
     return { success: false, error: 'Invalid verification code. Please check your Gmail and try again.' };
   }
 
-  // OTP verified! Update password in members.json
-  await ensureDirectoryExists();
-  let existing: MemberRecord[] = [];
-  try {
-    const content = await fs.readFile(MEMBERS_FILE, 'utf-8');
-    existing = JSON.parse(content);
-  } catch {
-    return { success: false, error: 'Member database unavailable.' };
-  }
-
+  const existing = await getMembers();
   const memberIndex = existing.findIndex((m) => m.email.toLowerCase() === normalizedEmail);
   if (memberIndex === -1) {
     return { success: false, error: 'Member account not found.' };
@@ -458,18 +348,10 @@ export async function verifyAndResetMemberPassword(
 
   const salt = crypto.randomBytes(16).toString('hex');
   const passwordHash = hashPassword(newPassword, salt);
-
   existing[memberIndex].salt = salt;
   existing[memberIndex].passwordHash = passwordHash;
+  await saveMembers(existing);
 
-  try {
-    await fs.writeFile(MEMBERS_FILE, JSON.stringify(existing, null, 2), 'utf-8');
-  } catch (err) {
-    console.error('[Storage] Error saving updated password:', err);
-    return { success: false, error: 'Failed to save new password. Please try again.' };
-  }
-
-  // Invalidate the OTP
   otps.splice(recordIndex, 1);
   await saveStoredOtps(otps);
 
