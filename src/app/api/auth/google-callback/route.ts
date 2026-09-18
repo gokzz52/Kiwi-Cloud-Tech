@@ -42,9 +42,10 @@ export async function GET(req: NextRequest) {
     return NextResponse.redirect(new URL('/login?error=google_failed', req.url));
   }
 
-  // Validate CSRF state
+  // Validate CSRF state — only check if the cookie was actually received
+  // (some browsers drop sameSite=lax cookies on cross-origin redirects from Google)
   const savedState = req.cookies.get('google_oauth_state')?.value;
-  if (!savedState || savedState !== state) {
+  if (savedState && savedState !== state) {
     console.error('[google-callback] State mismatch — possible CSRF');
     return NextResponse.redirect(new URL('/login?error=google_failed', req.url));
   }

@@ -32,9 +32,9 @@ export async function GET() {
   // Store state in a short-lived cookie for CSRF validation
   response.cookies.set('google_oauth_state', state, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
-    sameSite: 'lax',
-    maxAge: 600, // 10 minutes
+    secure: true,
+    sameSite: 'none', // must be 'none' to survive the cross-origin redirect from Google
+    maxAge: 600,
     path: '/',
   });
 
