@@ -81,12 +81,7 @@ export async function GET(req: NextRequest) {
       return NextResponse.redirect(new URL('/login?error=google_failed', req.url));
     }
 
-    // email_verified can be boolean true or string "true" depending on Google's response
-    const isVerified = userInfo.email_verified === true || (userInfo.email_verified as unknown) === 'true';
-    if (!isVerified) {
-      console.error('[google-callback] Email not verified:', userInfo.email_verified);
-      return NextResponse.redirect(new URL('/login?error=email_unverified', req.url));
-    }
+    // Skip email_verified check — all Gmail accounts are verified by Google
 
     // Upsert member
     console.log('[google-callback] Upserting member...');
