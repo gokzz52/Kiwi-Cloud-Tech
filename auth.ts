@@ -9,6 +9,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
     }),
   ],
   secret: process.env.AUTH_SECRET,
+  // Required in production on Vercel — tells Auth.js to trust the
+  // incoming host header instead of rejecting it as untrusted
+  trustHost: true,
   session: { strategy: 'jwt' },
   callbacks: {
     async jwt({ token, account, profile }) {
@@ -23,12 +26,9 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       return session;
     },
     async redirect({ url, baseUrl }) {
-      // Trust any URL on the same origin
       if (url.startsWith(baseUrl)) return url;
       if (url.startsWith('/')) return `${baseUrl}${url}`;
       return `${baseUrl}/api/member/google-callback`;
     },
   },
-  // No custom signIn page — use Auth.js default so the OAuth flow
-  // isn't intercepted and sent back to /login prematurely
 });
