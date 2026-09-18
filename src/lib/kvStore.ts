@@ -7,8 +7,6 @@
  *
  * Locally (dev): falls back to JSON files — no extra setup needed.
  */
-import fs from 'fs/promises';
-import path from 'path';
 
 const IS_UPSTASH = !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
 
@@ -31,27 +29,33 @@ async function redisSet(key: string, value: unknown): Promise<void> {
   await redis.set(key, value);
 }
 
-// ─── Local JSON fallback (development) ────────────────────────────────────────
-const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
-
-async function ensureDir() {
-  try { await fs.mkdir(DATA_DIR, { recursive: true }); } catch { /* exists */ }
-}
-
-async function jsonGet<T>(filename: string): Promise<T | null> {
-  await ensureDir();
+// ─── Local JSON fallback (development only) ───────────────────────────────────
+// Wrapped in a function so Next.js build tracing doesn't follow `fs` imports
+// into production bundles when Upstash env vars are present.
+async function localGet<T>(key: string): Promise<T | null> {
+  const fs = (await import('fs/promises')).default;
+  const path = (await import('path')).default;
+  const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
   try {
-    const content = await fs.readFile(path.join(DATA_DIR, filename), 'utf-8');
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    const content = await fs.readFile(path.join(DATA_DIR, `${key}.json`), 'utf-8');
     return JSON.parse(content) as T;
   } catch {
     return null;
   }
 }
 
-async function jsonSet(filename: string, value: unknown): Promise<void> {
-  await ensureDir();
+async function localSet(key: string, value: unknown): Promise<void> {
+  const fs = (await import('fs/promises')).default;
+  const path = (await import('path')).default;
+  const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
   try {
-    await fs.writeFile(path.join(DATA_DIR, filename), JSON.stringify(value, null, 2), 'utf-8');
+    await fs.mkdir(DATA_DIR, { recursive: true });
+    await fs.writeFile(
+      path.join(DATA_DIR, `${key}.json`),
+      JSON.stringify(value, null, 2),
+      'utf-8'
+    );
   } catch (err) {
     console.warn('[kvStore] Could not write JSON file:', err);
   }
@@ -64,7 +68,7 @@ export async function listGet<T>(key: string): Promise<T[]> {
   if (IS_UPSTASH) {
     return (await redisGet<T[]>(key)) ?? [];
   }
-  return (await jsonGet<T[]>(`${key}.json`)) ?? [];
+  return (await localGet<T[]>(key)) ?? [];
 }
 
 /** Overwrite a stored list. */
@@ -72,6 +76,6 @@ export async function listSet<T>(key: string, value: T[]): Promise<void> {
   if (IS_UPSTASH) {
     await redisSet(key, value);
   } else {
-    await jsonSet(`${key}.json`, value);
+    await localSet(key, value);
   }
 }
