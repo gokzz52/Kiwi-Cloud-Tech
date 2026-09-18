@@ -13,9 +13,8 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
   callbacks: {
     async jwt({ token, account, profile }) {
       if (account?.provider === 'google' && profile) {
-        token.picture = (profile as { picture?: string }).picture ?? token.picture;
-        token.googleEmail = (profile as { email?: string }).email ?? token.email;
-        token.googleName = (profile as { name?: string }).name ?? token.name;
+        const p = profile as { picture?: string };
+        token.picture = p.picture ?? token.picture;
       }
       return token;
     },
@@ -23,14 +22,13 @@ export const { handlers, auth, signIn, signOut } = NextAuth({
       if (token.picture) session.user.image = token.picture as string;
       return session;
     },
-    // After Google OAuth completes, redirect to our callback route
     async redirect({ url, baseUrl }) {
+      // Trust any URL on the same origin
       if (url.startsWith(baseUrl)) return url;
       if (url.startsWith('/')) return `${baseUrl}${url}`;
-      return baseUrl;
+      return `${baseUrl}/api/member/google-callback`;
     },
   },
-  pages: {
-    signIn: '/login',
-  },
+  // No custom signIn page — use Auth.js default so the OAuth flow
+  // isn't intercepted and sent back to /login prematurely
 });

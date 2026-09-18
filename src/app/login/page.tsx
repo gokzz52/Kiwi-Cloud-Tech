@@ -75,12 +75,9 @@ export default function LoginPage() {
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
     setError(null);
-    try {
-      await signIn('google', { callbackUrl: '/api/member/google-callback' });
-    } catch {
-      setError('Google sign-in failed. Please try again.');
-      setGoogleLoading(false);
-    }
+    // Redirect directly to Auth.js Google sign-in with the callback URL
+    // Using window.location avoids next-auth/react callbackUrl trust issues
+    window.location.href = '/api/auth/signin/google?callbackUrl=/api/member/google-callback';
   };
 
   return (
