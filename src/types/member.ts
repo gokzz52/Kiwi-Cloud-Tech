@@ -10,6 +10,8 @@ export interface MemberRecord {
   createdAt: string;
   lastLoginAt?: string;
   ip?: string;
+  picture?: string;       // Google profile picture URL (OAuth members)
+  authProvider?: 'email' | 'google'; // how the account was created
 }
 
 export type MemberProfile = Omit<MemberRecord, 'passwordHash' | 'salt'>;

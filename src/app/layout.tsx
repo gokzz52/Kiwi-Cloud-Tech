@@ -8,6 +8,7 @@ import MobileBottomNav from '@/components/shared/MobileBottomNav';
 import ScrollProgressBar from '@/components/shared/ScrollProgressBar';
 import TouchRipple from '@/components/shared/TouchRipple';
 import ScrollRevealManager from '@/components/shared/ScrollRevealManager';
+import SessionProvider from '@/components/providers/SessionProvider';
 
 const jakarta = Plus_Jakarta_Sans({
   subsets: ['latin'],
@@ -64,11 +65,13 @@ export default function RootLayout({
         <ScrollProgressBar />
         <TouchRipple />
         <ScrollRevealManager />
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
-        <FloatingAdvisor />
-        <MobileBottomNav />
+        <SessionProvider>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+          <FloatingAdvisor />
+          <MobileBottomNav />
+        </SessionProvider>
       </body>
     </html>
   );

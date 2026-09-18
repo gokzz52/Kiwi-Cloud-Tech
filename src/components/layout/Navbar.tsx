@@ -23,6 +23,32 @@ export default function Navbar() {
   const isHome = pathname === '/';
   const [isOpen, setIsOpen] = useState(false);
   const [scrolled, setScrolled] = useState(false);
+  const [member, setMember] = useState<{ id: string; name: string; email: string } | null>(null);
+
+  useEffect(() => {
+    let isMounted = true;
+    const checkMemberAuth = async () => {
+      try {
+        const res = await fetch('/api/member/me');
+        if (res.ok) {
+          const data = await res.json();
+          if (isMounted && data.authenticated && data.member) {
+            setMember(data.member);
+          } else if (isMounted) {
+            setMember(null);
+          }
+        } else if (isMounted) {
+          setMember(null);
+        }
+      } catch {
+        if (isMounted) setMember(null);
+      }
+    };
+    checkMemberAuth();
+    return () => {
+      isMounted = false;
+    };
+  }, [pathname]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -103,14 +129,30 @@ export default function Navbar() {
 
           {/* Action CTAs */}
           <div className="hidden lg:flex items-center gap-2 shrink-0">
-            <Link
-              href="/login"
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-sky-700 hover:bg-sky-50/70 border border-slate-200/80 transition-all whitespace-nowrap shrink-0"
-              title="Sign In"
-            >
-              <User className="w-3.5 h-3.5 text-sky-600" />
-              <span>Sign In</span>
-            </Link>
+            {member ? (
+              <Link
+                href="/member"
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl text-xs font-bold text-sky-950 bg-sky-50 hover:bg-sky-100 border border-sky-200/80 transition-all shadow-xs whitespace-nowrap shrink-0 group"
+                title={`Member Portal - ${member.name}`}
+              >
+                <div className="w-5 h-5 rounded-full bg-gradient-to-tr from-sky-600 to-cyan-500 text-white flex items-center justify-center text-[10px] font-extrabold uppercase shrink-0">
+                  {member.name ? member.name.charAt(0) : 'M'}
+                </div>
+                <span className="max-w-[110px] truncate">{member.name.split(' ')[0]}</span>
+                <span className="text-[9px] px-1.5 py-0.5 rounded bg-sky-200/80 text-sky-800 font-extrabold uppercase tracking-wide">
+                  Portal
+                </span>
+              </Link>
+            ) : (
+              <Link
+                href="/login"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-slate-700 hover:text-sky-700 hover:bg-sky-50/70 border border-slate-200/80 transition-all whitespace-nowrap shrink-0"
+                title="Sign In"
+              >
+                <User className="w-3.5 h-3.5 text-sky-600" />
+                <span>Sign In</span>
+              </Link>
+            )}
 
             <Link
               href={resolveHref('#programs')}
@@ -121,16 +163,27 @@ export default function Navbar() {
             </Link>
           </div>
 
-          {/* Mobile Right Controls: Member Signup + Mobile Menu Button */}
+          {/* Mobile Right Controls: Member Portal / Signup + Mobile Menu Button */}
           <div className="lg:hidden flex items-center gap-2 shrink-0">
-            <Link
-              href="/register"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-sky-500 to-sky-700 shadow-xs shadow-sky-600/25 hover:from-sky-600 hover:to-sky-800 transition-all whitespace-nowrap active:scale-95"
-              title="Member Signup"
-            >
-              <User className="w-3.5 h-3.5" />
-              <span>Member Signup</span>
-            </Link>
+            {member ? (
+              <Link
+                href="/member"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-sky-600 to-cyan-600 shadow-xs shadow-sky-600/25 transition-all whitespace-nowrap"
+                title="My Portal"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span className="max-w-[85px] truncate">{member.name.split(' ')[0]}</span>
+              </Link>
+            ) : (
+              <Link
+                href="/register"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold text-white bg-gradient-to-r from-sky-500 to-sky-700 shadow-xs shadow-sky-600/25 hover:from-sky-600 hover:to-sky-800 transition-all whitespace-nowrap active:scale-95"
+                title="Member Signup"
+              >
+                <User className="w-3.5 h-3.5" />
+                <span>Member Signup</span>
+              </Link>
+            )}
 
             <button
               type="button"
@@ -179,22 +232,36 @@ export default function Navbar() {
               >
                 Contact Admissions
               </Link>
-              <Link
-                href="/login"
-                onClick={() => setIsOpen(false)}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-sky-50 text-sky-700 font-semibold text-sm border border-sky-200/80 hover:bg-sky-100 transition"
-              >
-                <User className="w-4 h-4 text-sky-600" />
-                <span>Member Sign In</span>
-              </Link>
-              <Link
-                href="/register"
-                onClick={() => setIsOpen(false)}
-                className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-sky-700 text-white font-bold text-sm shadow-xs hover:from-sky-600 hover:to-sky-800 transition"
-              >
-                <User className="w-4 h-4" />
-                <span>Member Signup</span>
-              </Link>
+
+              {member ? (
+                <Link
+                  href="/member"
+                  onClick={() => setIsOpen(false)}
+                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-gradient-to-r from-sky-600 to-sky-700 text-white font-bold text-sm shadow-sm transition"
+                >
+                  <User className="w-4 h-4" />
+                  <span>Go to Member Portal ({member.name.split(' ')[0]})</span>
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    href="/login"
+                    onClick={() => setIsOpen(false)}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-sky-50 text-sky-700 font-semibold text-sm border border-sky-200/80 hover:bg-sky-100 transition"
+                  >
+                    <User className="w-4 h-4 text-sky-600" />
+                    <span>Member Sign In</span>
+                  </Link>
+                  <Link
+                    href="/register"
+                    onClick={() => setIsOpen(false)}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-sky-700 text-white font-bold text-sm shadow-xs hover:from-sky-600 hover:to-sky-800 transition"
+                  >
+                    <User className="w-4 h-4" />
+                    <span>Member Signup</span>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         )}

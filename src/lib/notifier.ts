@@ -24,7 +24,7 @@ async function sendMailDelivery(params: SendMailParams): Promise<{ sent: boolean
   const smtpHost = process.env.SMTP_HOST;
   const smtpPort = Number(process.env.SMTP_PORT) || 465;
   const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASS;
+  const smtpPass = process.env.SMTP_PASS ? process.env.SMTP_PASS.replace(/\s+/g, '') : undefined;
   const resendApiKey = process.env.RESEND_API_KEY;
 
   const defaultFrom = process.env.EMAIL_FROM || (smtpUser ? `Kiwi Cloud Tech <${smtpUser}>` : 'Kiwi Cloud Tech <onboarding@resend.dev>');
@@ -279,7 +279,7 @@ export async function dispatchMemberWelcomeEmail(member: MemberProfile): Promise
           If you have any questions about syllabus roadmaps, cohort schedules, live class timings, or 1-on-1 technical mentoring, our expert advisors are ready to help you:
         </p>
         <ul style="margin: 0; padding-left: 20px; color: #065f46; font-size: 14px; line-height: 1.8;">
-          <li><strong>Phone / WhatsApp:</strong> <a href="https://wa.me/919360046001" style="color: #059669; text-decoration: underline;">+91 93600 46001</a> / <a href="https://wa.me/919566982819" style="color: #059669; text-decoration: underline;">+91 95669 82819</a></li>
+          <li><strong>Phone / WhatsApp:</strong> <a href="https://wa.me/918073556931" style="color: #059669; text-decoration: underline;">+91 80735 56931</a></li>
           <li><strong>Email:</strong> <a href="mailto:info@kiwicloudtech.co.in" style="color: #059669; text-decoration: underline;">info@kiwicloudtech.co.in</a></li>
           <li><strong>Admissions Office:</strong> Coimbatore & Pollachi, Tamil Nadu</li>
         </ul>
@@ -333,5 +333,120 @@ export async function dispatchMemberWelcomeEmail(member: MemberProfile): Promise
 
   console.log(`[Member Registered] ID: ${member.id} | Name: ${member.name} | Email: ${member.email} | Track: ${member.interestTrack}`);
   return result;
+}
+
+export async function dispatchPasswordResetOtpEmail(params: {
+  toEmail: string;
+  name: string;
+  otp: string;
+}): Promise<{ emailSent: boolean; note: string }> {
+  const { toEmail, name, otp } = params;
+
+  const emailHtml = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 28px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
+      <!-- Header -->
+      <div style="border-bottom: 2px solid #0284c7; padding-bottom: 16px; margin-bottom: 24px;">
+        <span style="font-size: 22px; font-weight: 800; color: #0f172a;">Kiwi <span style="color: #0284c7;">Cloud Tech</span></span>
+        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">Member Security & Password Recovery</p>
+      </div>
+
+      <h2 style="color: #0f172a; margin: 0 0 12px 0; font-size: 20px;">Password Reset Verification Code</h2>
+      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 20px 0;">
+        Hello <strong>${name || 'Member'}</strong>,<br/>
+        We received a request to reset the password for your Kiwi Cloud Tech member account registered with this email address (<strong>${toEmail}</strong>).
+      </p>
+
+      <p style="color: #334155; font-size: 14px; margin: 0 0 12px 0;">
+        Use the 6-digit verification code below to verify your identity and set a new password:
+      </p>
+
+      <!-- OTP Box -->
+      <div style="text-align: center; margin: 28px 0;">
+        <div style="display: inline-block; background-color: #f0f9ff; border: 2px dashed #0284c7; border-radius: 12px; padding: 18px 36px;">
+          <span style="font-size: 36px; font-weight: 800; letter-spacing: 10px; color: #0284c7; font-family: 'Courier New', Courier, monospace; display: block; margin-left: 10px;">
+            ${otp}
+          </span>
+        </div>
+        <p style="color: #64748b; font-size: 13px; margin: 10px 0 0 0;">
+          ⏱️ This code is valid for <strong>10 minutes</strong>. Do not share this code with anyone.
+        </p>
+      </div>
+
+      <!-- Security Advisory -->
+      <div style="background-color: #fffbeb; border: 1px solid #fef3c7; border-radius: 10px; padding: 14px 16px; margin-bottom: 24px;">
+        <p style="color: #92400e; font-size: 13px; line-height: 1.5; margin: 0;">
+          <strong>Security Notice:</strong> If you did not request a password reset, you can safely disregard this message. Your password will remain unchanged.
+        </p>
+      </div>
+
+      <!-- Need Help -->
+      <div style="border-top: 1px solid #e2e8f0; padding-top: 16px; font-size: 13px; color: #64748b; line-height: 1.6;">
+        Questions or need technical assistance?<br/>
+        WhatsApp Support: <a href="https://wa.me/918073556931" style="color: #0284c7; text-decoration: underline;">+91 80735 56931</a> | Email: <a href="mailto:info@kiwicloudtech.co.in" style="color: #0284c7; text-decoration: underline;">info@kiwicloudtech.co.in</a>
+      </div>
+
+      <div style="margin-top: 24px; text-align: center; color: #94a3b8; font-size: 12px;">
+        Kiwi Cloud Tech Private Limited • Coimbatore & Pollachi, Tamil Nadu<br/>
+        © ${new Date().getFullYear()} Kiwi Cloud Tech. All rights reserved.
+      </div>
+    </div>
+  `;
+
+  const mailRes = await sendMailDelivery({
+    to: toEmail,
+    subject: `🔐 Kiwi Cloud Tech - Your Password Reset Verification Code is ${otp}`,
+    html: emailHtml,
+  });
+
+  console.log(`[OTP Mail] Dispatched to: ${toEmail} | Code: ${otp} | Sent: ${mailRes.sent}`);
+  return { emailSent: mailRes.sent, note: mailRes.note };
+}
+
+export async function dispatchPasswordResetSuccessEmail(params: {
+  toEmail: string;
+  name: string;
+}): Promise<{ emailSent: boolean; note: string }> {
+  const { toEmail, name } = params;
+  const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://careers.kiwicloudtech.co.in';
+
+  const emailHtml = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 28px; border: 1px solid #e2e8f0; border-radius: 16px; background-color: #ffffff;">
+      <div style="border-bottom: 2px solid #0284c7; padding-bottom: 16px; margin-bottom: 24px;">
+        <span style="font-size: 22px; font-weight: 800; color: #0f172a;">Kiwi <span style="color: #0284c7;">Cloud Tech</span></span>
+        <p style="color: #64748b; font-size: 13px; margin: 4px 0 0 0;">Account Security Update</p>
+      </div>
+
+      <h2 style="color: #0f172a; margin: 0 0 12px 0; font-size: 20px;">✅ Password Changed Successfully</h2>
+      <p style="color: #334155; font-size: 15px; line-height: 1.6; margin: 0 0 20px 0;">
+        Hello <strong>${name || 'Member'}</strong>,<br/>
+        Your Kiwi Cloud Tech member password was successfully changed on <strong>${new Date().toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' })} IST</strong>.
+      </p>
+
+      <div style="text-align: center; margin: 28px 0;">
+        <a href="${siteUrl}/login" style="display: inline-block; background: linear-gradient(135deg, #0284c7, #0369a1); color: #ffffff; text-decoration: none; padding: 12px 28px; font-weight: 700; border-radius: 10px; font-size: 15px;">
+          Log In with New Password →
+        </a>
+      </div>
+
+      <div style="background-color: #fef2f2; border: 1px solid #fee2e2; border-radius: 10px; padding: 14px 16px; margin-bottom: 24px;">
+        <p style="color: #991b1b; font-size: 13px; line-height: 1.5; margin: 0;">
+          <strong>Did not make this change?</strong> If you did not perform this action, please reach out to our team immediately at <a href="mailto:info@kiwicloudtech.co.in" style="color: #dc2626; text-decoration: underline;">info@kiwicloudtech.co.in</a> or WhatsApp <a href="https://wa.me/918073556931" style="color: #dc2626; text-decoration: underline;">+91 80735 56931</a>.
+        </p>
+      </div>
+
+      <div style="margin-top: 24px; text-align: center; color: #94a3b8; font-size: 12px;">
+        Kiwi Cloud Tech Private Limited • Coimbatore & Pollachi, Tamil Nadu<br/>
+        © ${new Date().getFullYear()} Kiwi Cloud Tech. All rights reserved.
+      </div>
+    </div>
+  `;
+
+  const mailRes = await sendMailDelivery({
+    to: toEmail,
+    subject: `✅ Kiwi Cloud Tech - Password Changed Successfully`,
+    html: emailHtml,
+  });
+
+  return { emailSent: mailRes.sent, note: mailRes.note };
 }
 

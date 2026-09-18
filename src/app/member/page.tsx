@@ -59,11 +59,25 @@ export default function MemberPortalPage() {
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
+      // Clear our custom kct_member_session cookie
       await fetch('/api/member/logout', { method: 'POST' });
-      router.push('/login');
+      // Also clear the Auth.js Google session cookie so the Google
+      // session doesn't auto-redirect back on the login page
+      await fetch('/api/auth/signout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({
+          csrfToken: await fetch('/api/auth/csrf')
+            .then((r) => r.json())
+            .then((d) => d.csrfToken ?? ''),
+          callbackUrl: '/login',
+          json: 'true',
+        }),
+      });
     } catch {
-      router.push('/login');
+      // Non-fatal — still redirect
     }
+    window.location.href = '/login?signedout=1';
   };
 
   if (loading) {
@@ -136,17 +150,34 @@ export default function MemberPortalPage() {
           <div className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full bg-sky-500/10 blur-3xl" />
           
           <div className="relative z-10 flex flex-col md:flex-row md:items-center md:justify-between gap-6">
-            <div className="space-y-2">
-              <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
-                <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>Verified Member Account</span>
+            <div className="flex items-center gap-4">
+              {/* Google profile picture */}
+              {member.picture ? (
+                <Image
+                  src={member.picture}
+                  alt={member.name}
+                  width={64}
+                  height={64}
+                  className="rounded-full ring-4 ring-sky-500/30 shrink-0 shadow-xl"
+                />
+              ) : (
+                <div className="w-16 h-16 rounded-full ring-4 ring-sky-500/30 shrink-0 shadow-xl bg-gradient-to-br from-sky-500 to-cyan-600 flex items-center justify-center text-white text-2xl font-extrabold select-none">
+                  {member.name.charAt(0).toUpperCase()}
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-semibold text-emerald-400">
+                  <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+                  <span>Verified Member Account</span>
+                </div>
+                <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
+                  Welcome back, {member.name}!
+                </h1>
+                <p className="text-sm text-slate-400 max-w-2xl">
+                  Your portal for curriculum tracks, project roadmaps, mentorship booking, and 24/7 student advisory support.
+                </p>
               </div>
-              <h1 className="text-2xl sm:text-4xl font-extrabold text-white tracking-tight">
-                Welcome back, {member.name}!
-              </h1>
-              <p className="text-sm text-slate-400 max-w-2xl">
-                Your portal for curriculum tracks, project roadmaps, mentorship booking, and 24/7 student advisory support.
-              </p>
             </div>
 
             <div className="shrink-0 flex flex-wrap gap-2">
@@ -200,7 +231,7 @@ export default function MemberPortalPage() {
             {/* Direct Action Buttons */}
             <div className="flex flex-wrap sm:flex-nowrap gap-3 shrink-0">
               <a
-                href="https://wa.me/919360046001?text=Hi%20Kiwi%20Cloud%20Tech%2C%20I%20am%20a%20registered%20member%20and%20have%20queries%20regarding%20the%20training%20program."
+                href="https://wa.me/918073556931?text=Hi%20Kiwi%20Cloud%20Tech%2C%20I%20am%20a%20registered%20member%20and%20have%20queries%20regarding%20the%20training%20program."
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-xs sm:text-sm font-bold text-slate-950 shadow-lg shadow-emerald-500/20 hover:bg-emerald-400 transition-all hover:scale-[1.02] cursor-pointer"
@@ -210,11 +241,11 @@ export default function MemberPortalPage() {
               </a>
 
               <a
-                href="tel:+919360046001"
+                href="tel:+918073556931"
                 className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 px-4 py-3 text-xs sm:text-sm font-bold text-emerald-300 hover:bg-emerald-500/20 transition-all hover:scale-[1.02] cursor-pointer"
               >
                 <PhoneCall className="w-4 h-4" />
-                <span>Call +91 93600 46001</span>
+                <span>Call +91 80735 56931</span>
               </a>
 
               <a
