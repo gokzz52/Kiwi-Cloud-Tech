@@ -55,18 +55,21 @@ export default function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
 
-  // If an Auth.js Google session is already active but kct_member_session
-  // hasn't been issued yet, redirect to the callback endpoint automatically.
-  // Skip this if the user just signed out (sessionStatus will be 'unauthenticated').
+  // Only auto-redirect once the session status is fully resolved.
+  // Ignore while 'loading' to prevent the blink/flash on initial render.
   React.useEffect(() => {
+    if (sessionStatus === 'loading') return; // wait — don't act yet
     if (sessionStatus === 'authenticated' && googleSession?.user) {
-      // Only auto-redirect if we haven't just come from a sign-out
       const params = new URLSearchParams(window.location.search);
       if (!params.has('signedout')) {
         router.replace('/api/member/google-callback');
       }
     }
   }, [sessionStatus, googleSession, router]);
+
+  // Suppress rendering the full page until session state is known.
+  // This prevents the 'unauthenticated → authenticated' flash/blink.
+  const sessionReady = sessionStatus !== 'loading';
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -119,6 +122,13 @@ export default function LoginPage() {
   // Derive the Google user's profile picture if session is live
   const googlePicture = googleSession?.user?.image ?? null;
   const googleName = googleSession?.user?.name ?? null;
+
+  // Show a minimal blank screen while session resolves — no flash
+  if (!sessionReady) {
+    return (
+      <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950" />
+    );
+  }
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100 flex flex-col justify-between relative overflow-hidden py-8 px-4 sm:px-6 lg:px-8">
