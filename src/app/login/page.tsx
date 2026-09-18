@@ -3,7 +3,6 @@
 import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { signIn } from 'next-auth/react';
 import {
   Mail,
   Lock,
@@ -75,9 +74,8 @@ export default function LoginPage() {
   const handleGoogleSignIn = async () => {
     setGoogleLoading(true);
     setError(null);
-    // Redirect directly to Auth.js Google sign-in with the callback URL
-    // Using window.location avoids next-auth/react callbackUrl trust issues
-    window.location.href = '/api/auth/signin/google?callbackUrl=/api/member/google-callback';
+    // Direct redirect to our manual Google OAuth route — no next-auth dependency
+    window.location.href = '/api/auth/google';
   };
 
   return (

@@ -59,25 +59,11 @@ export default function MemberPortalPage() {
   const handleLogout = async () => {
     setLoggingOut(true);
     try {
-      // Clear our custom kct_member_session cookie
       await fetch('/api/member/logout', { method: 'POST' });
-      // Also clear the Auth.js Google session cookie so the Google
-      // session doesn't auto-redirect back on the login page
-      await fetch('/api/auth/signout', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
-        body: new URLSearchParams({
-          csrfToken: await fetch('/api/auth/csrf')
-            .then((r) => r.json())
-            .then((d) => d.csrfToken ?? ''),
-          callbackUrl: '/login',
-          json: 'true',
-        }),
-      });
     } catch {
-      // Non-fatal — still redirect
+      // Non-fatal
     }
-    window.location.href = '/login?signedout=1';
+    window.location.href = '/login';
   };
 
   if (loading) {
