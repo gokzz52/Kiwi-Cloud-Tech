@@ -78,6 +78,22 @@ export default function LoginPage() {
     window.location.href = '/api/auth/google';
   };
 
+  // Show error from Google OAuth redirect params
+  React.useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const err = params.get('error');
+    if (err) {
+      const messages: Record<string, string> = {
+        google_failed: 'Google sign-in failed. Please try again.',
+        google_denied: 'Google sign-in was cancelled.',
+        email_unverified: 'Your Google email is not verified.',
+        account_suspended: 'This account has been suspended. Contact support.',
+        server_error: 'A server error occurred. Please try again.',
+      };
+      setError(messages[err] || `Sign-in error: ${err}`);
+    }
+  }, []);
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950 text-slate-100 flex flex-col justify-between relative overflow-hidden py-8 px-4 sm:px-6 lg:px-8">
       {/* Ambient background glow */}

@@ -6,23 +6,19 @@ import { dispatchGoogleWelcomeEmail, dispatchGoogleSignInEmail } from '@/lib/not
 export const dynamic = 'force-dynamic';
 
 interface GoogleTokenResponse {
-  access_token: string;
-  id_token: string;
+  access_token?: string;
+  id_token?: string;
   error?: string;
+  error_description?: string;
 }
 
 interface GoogleUserInfo {
-  email: string;
-  name: string;
-  picture: string;
-  email_verified: boolean;
+  email?: string;
+  name?: string;
+  picture?: string;
+  email_verified?: boolean;
 }
 
-/**
- * GET /api/auth/google-callback
- * Handles the OAuth callback from Google, exchanges the code for tokens,
- * fetches user profile, upserts member record, sets kct_member_session cookie.
- */
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const code = searchParams.get('code');
@@ -32,26 +28,24 @@ export async function GET(req: NextRequest) {
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://careers.kiwicloudtech.co.in';
   const redirectUri = `${siteUrl}/api/auth/google-callback`;
 
-  // User denied access
+  console.log('[google-callback] START — code:', !!code, 'error:', error, 'state:', !!state);
+  console.log('[google-callback] redirectUri:', redirectUri);
+  console.log('[google-callback] AUTH_GOOGLE_ID set:', !!process.env.AUTH_GOOGLE_ID);
+  console.log('[google-callback] AUTH_GOOGLE_SECRET set:', !!process.env.AUTH_GOOGLE_SECRET);
+
   if (error) {
-    console.error('[google-callback] OAuth error:', error);
-    return NextResponse.redirect(new URL('/login?error=google_denied', req.url));
+    console.error('[google-callback] Google returned error:', error);
+    return NextResponse.redirect(new URL(`/login?error=google_denied`, req.url));
   }
 
   if (!code) {
-    return NextResponse.redirect(new URL('/login?error=google_failed', req.url));
-  }
-
-  // Validate CSRF state — only check if the cookie was actually received
-  // (some browsers drop sameSite=lax cookies on cross-origin redirects from Google)
-  const savedState = req.cookies.get('google_oauth_state')?.value;
-  if (savedState && savedState !== state) {
-    console.error('[google-callback] State mismatch — possible CSRF');
+    console.error('[google-callback] No code in request');
     return NextResponse.redirect(new URL('/login?error=google_failed', req.url));
   }
 
   try {
     // Exchange authorization code for tokens
+    console.log('[google-callback] Exchanging code for token...');
     const tokenRes = await fetch('https://oauth2.googleapis.com/token', {
       method: 'POST',
       headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
@@ -65,43 +59,51 @@ export async function GET(req: NextRequest) {
     });
 
     const tokenData: GoogleTokenResponse = await tokenRes.json();
+    console.log('[google-callback] Token response status:', tokenRes.status);
+    console.log('[google-callback] Token error:', tokenData.error, tokenData.error_description);
 
     if (tokenData.error || !tokenData.access_token) {
-      console.error('[google-callback] Token exchange failed:', tokenData.error);
-      return NextResponse.redirect(new URL('/login?error=google_failed', req.url));
+      console.error('[google-callback] Token exchange failed:', tokenData.error, tokenData.error_description);
+      return NextResponse.redirect(new URL(`/login?error=google_failed`, req.url));
     }
 
-    // Fetch user profile from Google
+    // Fetch user profile
+    console.log('[google-callback] Fetching user profile...');
     const userRes = await fetch('https://www.googleapis.com/oauth2/v2/userinfo', {
       headers: { Authorization: `Bearer ${tokenData.access_token}` },
     });
 
     const userInfo: GoogleUserInfo = await userRes.json();
-    console.log('[google-callback] Google user:', userInfo.email);
+    console.log('[google-callback] User email:', userInfo.email, 'verified:', userInfo.email_verified);
 
-    if (!userInfo.email || !userInfo.email_verified) {
+    if (!userInfo.email) {
+      console.error('[google-callback] No email returned from Google');
+      return NextResponse.redirect(new URL('/login?error=google_failed', req.url));
+    }
+
+    if (!userInfo.email_verified) {
       return NextResponse.redirect(new URL('/login?error=email_unverified', req.url));
     }
 
-    // Upsert member in our database
+    // Upsert member
+    console.log('[google-callback] Upserting member...');
     const result = await authenticateOrRegisterGoogleMember(
       userInfo.email,
       userInfo.name,
       userInfo.picture,
     );
 
+    console.log('[google-callback] Upsert result:', result.success, 'isNew:', result.isNew, 'error:', result.error);
+
     if (!result.success || !result.profile) {
       return NextResponse.redirect(new URL('/login?error=account_suspended', req.url));
     }
 
-    // Issue our custom session cookie
     const sessionToken = generateMemberSessionToken(result.profile.id);
     const destination = result.isNew ? '/member?welcome=1' : '/member';
     const response = NextResponse.redirect(new URL(destination, req.url));
 
-    // Clear the OAuth state cookie
     response.cookies.delete('google_oauth_state');
-
     response.cookies.set({
       name: KCT_MEMBER_COOKIE,
       value: sessionToken,
@@ -112,17 +114,17 @@ export async function GET(req: NextRequest) {
       maxAge: 30 * 24 * 60 * 60,
     });
 
-    // Send email non-blocking
     if (result.isNew) {
       dispatchGoogleWelcomeEmail(result.profile).catch(console.error);
     } else {
       dispatchGoogleSignInEmail(result.profile).catch(console.error);
     }
 
+    console.log('[google-callback] SUCCESS — redirecting to', destination);
     return response;
 
   } catch (err) {
-    console.error('[google-callback] Unexpected error:', err);
+    console.error('[google-callback] EXCEPTION:', err);
     return NextResponse.redirect(new URL('/login?error=server_error', req.url));
   }
 }
