@@ -1,26 +1,37 @@
 /**
  * KV Store Adapter
  *
- * On Vercel (production): uses @vercel/kv (Redis) — persistent, survives deployments.
- * Locally (dev): falls back to JSON files so local dev needs no extra setup.
+ * On Vercel (production): uses @upstash/redis — persistent, survives deployments.
+ * Upstash injects UPSTASH_REDIS_REST_URL and UPSTASH_REDIS_REST_TOKEN automatically
+ * when you connect an Upstash for Redis store in the Vercel Storage tab.
+ *
+ * Locally (dev): falls back to JSON files — no extra setup needed.
  */
 import fs from 'fs/promises';
 import path from 'path';
 
-const IS_VERCEL = !!process.env.KV_REST_API_URL;
+const IS_UPSTASH = !!(process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN);
 
-// ─── Vercel KV (production) ───────────────────────────────────────────────────
-async function kvGet<T>(key: string): Promise<T | null> {
-  const { kv } = await import('@vercel/kv');
-  return kv.get<T>(key);
+// ─── Upstash Redis (production) ───────────────────────────────────────────────
+async function redisGet<T>(key: string): Promise<T | null> {
+  const { Redis } = await import('@upstash/redis');
+  const redis = new Redis({
+    url: process.env.UPSTASH_REDIS_REST_URL!,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+  });
+  return redis.get<T>(key);
 }
 
-async function kvSet(key: string, value: unknown): Promise<void> {
-  const { kv } = await import('@vercel/kv');
-  await kv.set(key, value);
+async function redisSet(key: string, value: unknown): Promise<void> {
+  const { Redis } = await import('@upstash/redis');
+  const redis = new Redis({
+    url: process.env.UPSTASH_REDIS_REST_URL!,
+    token: process.env.UPSTASH_REDIS_REST_TOKEN!,
+  });
+  await redis.set(key, value);
 }
 
-// ─── Local JSON fallback (development) ───────────────────────────────────────
+// ─── Local JSON fallback (development) ────────────────────────────────────────
 const DATA_DIR = process.env.DATA_DIR || path.join(process.cwd(), 'data');
 
 async function ensureDir() {
@@ -50,16 +61,16 @@ async function jsonSet(filename: string, value: unknown): Promise<void> {
 
 /** Read a stored list. Returns [] if not found. */
 export async function listGet<T>(key: string): Promise<T[]> {
-  if (IS_VERCEL) {
-    return (await kvGet<T[]>(key)) ?? [];
+  if (IS_UPSTASH) {
+    return (await redisGet<T[]>(key)) ?? [];
   }
   return (await jsonGet<T[]>(`${key}.json`)) ?? [];
 }
 
 /** Overwrite a stored list. */
 export async function listSet<T>(key: string, value: T[]): Promise<void> {
-  if (IS_VERCEL) {
-    await kvSet(key, value);
+  if (IS_UPSTASH) {
+    await redisSet(key, value);
   } else {
     await jsonSet(`${key}.json`, value);
   }
