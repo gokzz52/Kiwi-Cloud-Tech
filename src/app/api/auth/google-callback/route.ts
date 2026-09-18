@@ -113,10 +113,10 @@ export async function GET(req: NextRequest) {
     });
 
     if (result.isNew) {
+      // First-time sign-up via Google — send welcome email
       dispatchGoogleWelcomeEmail(result.profile).catch(console.error);
-    } else {
-      dispatchGoogleSignInEmail(result.profile).catch(console.error);
     }
+    // No email for returning Google sign-ins
 
     console.log('[google-callback] SUCCESS — redirecting to', destination);
     return response;
