@@ -16,7 +16,7 @@ interface GoogleUserInfo {
   email?: string;
   name?: string;
   picture?: string;
-  email_verified?: boolean;
+  email_verified?: boolean | string;
 }
 
 export async function GET(req: NextRequest) {
@@ -81,7 +81,10 @@ export async function GET(req: NextRequest) {
       return NextResponse.redirect(new URL('/login?error=google_failed', req.url));
     }
 
-    if (!userInfo.email_verified) {
+    // email_verified can be boolean true or string "true" depending on Google's response
+    const isVerified = userInfo.email_verified === true || (userInfo.email_verified as unknown) === 'true';
+    if (!isVerified) {
+      console.error('[google-callback] Email not verified:', userInfo.email_verified);
       return NextResponse.redirect(new URL('/login?error=email_unverified', req.url));
     }
 
