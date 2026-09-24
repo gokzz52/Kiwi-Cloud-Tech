@@ -5,10 +5,13 @@ import {
   Search, 
   CheckCircle2, 
   ArrowRight, 
-  Download
+  Download,
+  QrCode,
+  Sparkles
 } from 'lucide-react';
 import SectionHeading from '@/components/shared/SectionHeading';
 import ConsultationModal from '@/components/shared/ConsultationModal';
+import CoursePaymentModal from '@/components/shared/CoursePaymentModal';
 import CurriculumDrawer from '@/components/shared/CurriculumDrawer';
 import CourseCardBanner from '@/components/shared/CourseCardBanner';
 import { COURSES } from '@/data/mockData';
@@ -21,6 +24,8 @@ export default function ProgramsPage() {
   const [selectedProgramTitle, setSelectedProgramTitle] = useState('');
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [drawerCourse, setDrawerCourse] = useState<Course | null>(null);
+  const [paymentModalOpen, setPaymentModalOpen] = useState(false);
+  const [paymentCourse, setPaymentCourse] = useState<Course | null>(null);
 
   const categories = ['All', 'Cloud & DevOps', 'Full Stack', 'AI & Data', 'Cybersecurity', 'Testing'];
 
@@ -40,6 +45,11 @@ export default function ProgramsPage() {
   const handleOpenDrawer = (course: Course) => {
     setDrawerCourse(course);
     setDrawerOpen(true);
+  };
+
+  const handleOpenPayment = (course: Course) => {
+    setPaymentCourse(course);
+    setPaymentModalOpen(true);
   };
 
   return (
@@ -110,16 +120,28 @@ export default function ProgramsPage() {
                     {course.title}
                   </h3>
 
-                  {/* Pricing & Seat Reservation Strip */}
-                  <div className="mt-3 flex flex-wrap items-center gap-2.5">
-                    <div className="flex items-baseline gap-1.5">
-                      <span className="text-xl font-black text-slate-950">
+                  {/* Pricing & Quick Pay Strip */}
+                  <div className="mt-3.5 flex flex-wrap items-center justify-between gap-2.5">
+                    <div className="flex items-baseline gap-2">
+                      <span className="text-2xl font-black text-slate-950">
                         ₹{(course.priceINR || 24999).toLocaleString('en-IN')}
                       </span>
                       <span className="text-xs text-slate-400 line-through font-medium">
                         ₹{(course.originalPriceINR || 34999).toLocaleString('en-IN')}
                       </span>
+                      <span className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-2 py-0.5 rounded-md">
+                        Save ₹{((course.originalPriceINR || 34999) - (course.priceINR || 24999)).toLocaleString('en-IN')}
+                      </span>
                     </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenPayment(course)}
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200/80 text-xs font-bold transition cursor-pointer"
+                    >
+                      <QrCode className="w-3.5 h-3.5 text-sky-600" />
+                      <span>Instant UPI QR</span>
+                    </button>
                   </div>
 
                   <p className="text-xs sm:text-sm text-slate-600 mt-3 leading-relaxed">
@@ -173,17 +195,24 @@ export default function ProgramsPage() {
                 </div>
 
                 {/* Action Buttons */}
-                <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center gap-2.5">
+                <div className="mt-8 pt-6 border-t border-slate-100 flex flex-col sm:flex-row items-center gap-2">
+                  <button
+                    onClick={() => handleOpenPayment(course)}
+                    className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer group"
+                  >
+                    <QrCode className="w-4 h-4 text-emerald-200 group-hover:scale-110 transition-transform" />
+                    <span>Pay & Enroll (UPI QR)</span>
+                  </button>
                   <button
                     onClick={() => handleEnrollClick(course.title)}
-                    className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-linear-to-r from-sky-600 to-sky-700 hover:from-sky-700 hover:to-sky-800 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-3 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <span>Apply / Consult</span>
+                    <span>Consult</span>
                     <ArrowRight className="w-3.5 h-3.5" />
                   </button>
                   <button
                     onClick={() => handleOpenDrawer(course)}
-                    className="w-full sm:w-auto px-3.5 py-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs transition flex items-center justify-center gap-1.5"
+                    className="w-full sm:w-auto px-3.5 py-3 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 font-semibold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
                   >
                     <Download className="w-3.5 h-3.5 text-slate-500" />
                     <span>Syllabus</span>
@@ -202,6 +231,14 @@ export default function ProgramsPage() {
         onClose={() => setDrawerOpen(false)}
         course={drawerCourse}
         onEnroll={handleEnrollClick}
+        onPay={handleOpenPayment}
+      />
+
+      {/* Course Payment Modal with UPI QR */}
+      <CoursePaymentModal
+        isOpen={paymentModalOpen}
+        onClose={() => setPaymentModalOpen(false)}
+        course={paymentCourse}
       />
 
       {/* Consultation Inquiry Modal */}

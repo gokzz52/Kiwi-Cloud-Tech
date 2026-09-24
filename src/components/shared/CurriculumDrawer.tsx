@@ -11,7 +11,8 @@ import {
   Layers, 
   FolderGit2, 
   Briefcase, 
-  Download
+  Download,
+  QrCode
 } from 'lucide-react';
 import { Course } from '@/types';
 
@@ -20,13 +21,15 @@ interface CurriculumDrawerProps {
   onClose: () => void;
   course: Course | null;
   onEnroll: (courseTitle: string) => void;
+  onPay?: (course: Course) => void;
 }
 
 export default function CurriculumDrawer({
   isOpen,
   onClose,
   course,
-  onEnroll
+  onEnroll,
+  onPay
 }: CurriculumDrawerProps) {
   if (!isOpen || !course) return null;
 
@@ -185,30 +188,51 @@ export default function CurriculumDrawer({
             </div>
           </div>
 
-          {/* Upcoming Batch Strip */}
-          <div className="p-4 rounded-2xl bg-slate-900 text-white flex items-center justify-between">
+          {/* Pricing & Upcoming Batch Strip */}
+          <div className="p-4 rounded-2xl bg-slate-900 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <span className="text-[10px] text-sky-400 uppercase font-bold tracking-wider block">Upcoming Cohort</span>
               <strong className="text-xs sm:text-sm text-white">{course.upcomingBatch}</strong>
             </div>
-            <span className="text-[11px] font-semibold text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-2.5 py-1 rounded-lg">
-              Limited Seats
-            </span>
+            <div className="flex items-center gap-2">
+              <div className="text-right">
+                <span className="text-[10px] text-slate-400 uppercase font-bold block">Tuition Fee</span>
+                <span className="text-sm font-black text-white">
+                  ₹{(course.priceINR || 24999).toLocaleString('en-IN')}
+                </span>
+              </div>
+              <span className="text-[11px] font-semibold text-emerald-400 bg-emerald-950/80 border border-emerald-800 px-2.5 py-1 rounded-lg">
+                Limited Seats
+              </span>
+            </div>
           </div>
 
         </div>
 
         {/* Bottom Fixed Action Bar */}
-        <div className="p-4 sm:p-6 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center gap-3 shrink-0">
+        <div className="p-4 sm:p-5 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center gap-2.5 shrink-0">
+          {onPay && (
+            <button
+              onClick={() => {
+                onClose();
+                onPay(course);
+              }}
+              className="w-full sm:flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-emerald-600 via-emerald-700 to-teal-700 hover:from-emerald-700 hover:to-teal-800 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2 cursor-pointer group"
+            >
+              <QrCode className="w-4 h-4 text-emerald-200 group-hover:scale-110 transition-transform" />
+              <span>Enroll & Pay via UPI QR</span>
+            </button>
+          )}
+
           <button
             onClick={() => {
               onClose();
               onEnroll(course.title);
             }}
-            className="w-full sm:flex-1 py-3 px-5 rounded-xl bg-gradient-to-r from-sky-500 to-sky-700 hover:from-sky-600 hover:to-sky-800 text-white font-bold text-xs shadow-md transition flex items-center justify-center gap-2"
+            className="w-full sm:w-auto py-3 px-4 rounded-xl bg-slate-900 hover:bg-slate-800 text-white font-bold text-xs shadow-sm transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <span>Apply For Next Batch</span>
-            <ArrowRight className="w-4 h-4" />
+            <span>Consult</span>
+            <ArrowRight className="w-3.5 h-3.5" />
           </button>
 
           <button
@@ -216,10 +240,10 @@ export default function CurriculumDrawer({
               onClose();
               onEnroll(`${course.title} Syllabus PDF Download`);
             }}
-            className="w-full sm:w-auto py-3 px-5 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs transition flex items-center justify-center gap-1.5"
+            className="w-full sm:w-auto py-3 px-4 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-800 font-bold text-xs transition flex items-center justify-center gap-1.5 cursor-pointer"
           >
-            <Download className="w-4 h-4 text-slate-600" />
-            <span>Request Full PDF</span>
+            <Download className="w-3.5 h-3.5 text-slate-600" />
+            <span>PDF</span>
           </button>
         </div>
 
