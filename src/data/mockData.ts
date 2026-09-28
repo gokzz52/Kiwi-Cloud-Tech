@@ -374,7 +374,7 @@ export const FAQS: FAQItem[] = [
 ];
 
 export const STATS = [
-  { label: 'Learners Trained & Mentored', value: '550+', subtext: 'Across India & Overseas' },
+  { label: 'Learners Trained & Mentored', value: '750+', subtext: 'Across India & Overseas' },
   { label: 'Placement & Referral Success', value: '94.2%', subtext: 'Within 90 days of graduation' },
   { label: 'Hiring & Referral Network', value: '100+', subtext: 'Top tech companies & MNCs' },
   { label: 'Average Salary Hike', value: '125%', subtext: 'From past compensation' }
