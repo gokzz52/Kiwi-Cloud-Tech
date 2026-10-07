@@ -156,16 +156,21 @@ export async function dispatchInquiryNotifications(record: InquiryRecord): Promi
     </div>
   `;
 
-  // Dispatch Email
-  const mailRes = await sendMailDelivery({
-    to: adminEmail,
-    replyTo: record.email,
-    subject: `🎯 New Lead [${inquiryTitle}]: ${record.name} (${record.phone})`,
-    html: emailHtml,
-  });
-
-  result.emailSent = mailRes.sent;
-  result.notes.push(mailRes.note);
+  // Dispatch Email to Admin (Disabled by default: CRM is the primary lead destination)
+  const sendAdminAlerts = process.env.SEND_ADMIN_EMAIL_ALERTS === 'true';
+  if (sendAdminAlerts) {
+    const mailRes = await sendMailDelivery({
+      to: adminEmail,
+      replyTo: record.email,
+      subject: `🎯 New Lead [${inquiryTitle}]: ${record.name} (${record.phone})`,
+      html: emailHtml,
+    });
+    result.emailSent = mailRes.sent;
+    result.notes.push(mailRes.note);
+  } else {
+    result.emailSent = false;
+    result.notes.push('Admin email alert skipped: leads are routed to CRM as primary destination');
+  }
 
   // Dispatch Webhook if configured
   if (webhookUrl) {
@@ -298,10 +303,9 @@ export async function dispatchMemberWelcomeEmail(member: MemberProfile): Promise
     </div>
   `;
 
-  // Dispatch Welcome Email to Member + BCC Admin
+  // Dispatch Welcome Email directly to Member (BCC admin removed to avoid cluttering info inbox)
   const mailRes = await sendMailDelivery({
     to: member.email,
-    bcc: adminEmail,
     subject: `🎉 Registration Successful! Welcome to Kiwi Cloud Tech, ${member.name}`,
     html: emailHtml,
   });
@@ -519,7 +523,6 @@ export async function dispatchGoogleWelcomeEmail(member: MemberProfile): Promise
 
   const mailRes = await sendMailDelivery({
     to: member.email,
-    bcc: adminEmail,
     subject: `🎉 Welcome to Kiwi Cloud Tech, ${member.name}! (Google Sign-In)`,
     html: emailHtml,
   });

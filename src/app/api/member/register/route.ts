@@ -3,6 +3,7 @@ import { registerMember } from '@/lib/memberStorage';
 import { generateMemberSessionToken, KCT_MEMBER_COOKIE } from '@/lib/memberAuth';
 import { dispatchMemberWelcomeEmail } from '@/lib/notifier';
 import { RegisterMemberPayload } from '@/types/member';
+import { sendLeadToCrm } from '@/lib/crm';
 
 export const dynamic = 'force-dynamic';
 
@@ -61,7 +62,25 @@ export async function POST(req: NextRequest) {
       );
     }
 
-    // Trigger transactional welcome email
+    // Dispatch student registration to CRM as primary lead store
+    try {
+      await sendLeadToCrm({
+        full_name: result.profile.name,
+        email: result.profile.email,
+        phone: result.profile.phone,
+        course_name: result.profile.interestTrack,
+        program_name: result.profile.interestTrack,
+        registration_type: 'Student Member Registration',
+        business_segment: 'EdTech',
+        source: 'Careers Website (Student Member Portal)',
+        message: `New student account created. Learning track: ${result.profile.interestTrack}. Member ID: ${result.profile.id}`,
+        website_url_hp: '',
+      });
+    } catch (crmErr) {
+      console.error('[CRM Student Registration Error]', crmErr);
+    }
+
+    // Trigger transactional welcome email to the student
     try {
       await dispatchMemberWelcomeEmail(result.profile);
     } catch (err) {

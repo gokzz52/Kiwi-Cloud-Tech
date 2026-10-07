@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { InquiryPayload } from '@/types/inquiry';
 import { saveInquiry } from '@/lib/inquiryStorage';
 import { dispatchInquiryNotifications } from '@/lib/notifier';
+import { mapInquiryToCrmPayload, sendLeadToCrm } from '@/lib/crm';
 
 function isValidEmail(email: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -60,15 +61,28 @@ export async function POST(req: NextRequest) {
     // Client IP for auditing
     const ip = req.headers.get('x-forwarded-for')?.split(',')[0].trim() || 'unknown';
 
-    // 1. Save to local storage
-    const savedRecord = await saveInquiry(payload, ip);
+    // 1. Dispatch to CRM as the primary lead destination
+    const crmPayload = mapInquiryToCrmPayload(payload);
+    const crmResult = await sendLeadToCrm(crmPayload);
 
-    // 2. Dispatch notifications (Resend email / Webhook)
+    // 2. Save to local storage / Redis as persistent backup
+    const savedRecord = await saveInquiry(
+      {
+        ...payload,
+        // Store CRM tracking references in inquiry record if available
+        ...(crmResult.referenceNumber ? { notes: `CRM Ref: ${crmResult.referenceNumber} (${crmResult.leadId})` } : {}),
+      },
+      ip
+    );
+
+    // 3. Dispatch notifications (optional webhook; admin email is disabled)
     const notificationStatus = await dispatchInquiryNotifications(savedRecord);
 
     return NextResponse.json({
       success: true,
       id: savedRecord.id,
+      crmLeadId: crmResult.leadId,
+      crmReferenceNumber: crmResult.referenceNumber,
       message: 'Inquiry received successfully. Our team will contact you shortly.',
       notifications: notificationStatus,
     });
@@ -80,3 +94,4 @@ export async function POST(req: NextRequest) {
     );
   }
 }
+

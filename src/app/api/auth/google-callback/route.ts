@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { authenticateOrRegisterGoogleMember } from '@/lib/memberStorage';
 import { generateMemberSessionToken, KCT_MEMBER_COOKIE } from '@/lib/memberAuth';
 import { dispatchGoogleWelcomeEmail, dispatchGoogleSignInEmail } from '@/lib/notifier';
+import { sendLeadToCrm } from '@/lib/crm';
 
 export const dynamic = 'force-dynamic';
 
@@ -113,8 +114,21 @@ export async function GET(req: NextRequest) {
     });
 
     if (result.isNew) {
-      // First-time sign-up via Google — send welcome email
+      // First-time sign-up via Google — dispatch to CRM & send student welcome email
       dispatchGoogleWelcomeEmail(result.profile).catch(console.error);
+
+      sendLeadToCrm({
+        full_name: result.profile.name,
+        email: result.profile.email,
+        phone: result.profile.phone || null,
+        course_name: result.profile.interestTrack || null,
+        program_name: result.profile.interestTrack || null,
+        registration_type: 'Student Member Registration',
+        business_segment: 'EdTech',
+        source: 'Careers Website (Google Sign-In)',
+        message: `New student account created via Google OAuth. Member ID: ${result.profile.id}`,
+        website_url_hp: '',
+      }).catch((err) => console.error('[CRM Google Lead Error]', err));
     }
     // No email for returning Google sign-ins
 
